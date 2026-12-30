@@ -247,13 +247,6 @@ public class SwingSwitch implements Switch<JToggleButton> {
         return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
     }
 
-    private static Color blend(Color from, Color to, double weight) {
-        return new Color(
-                (int) Math.round(from.getRed() + (to.getRed() - from.getRed()) * weight),
-                (int) Math.round(from.getGreen() + (to.getGreen() - from.getGreen()) * weight),
-                (int) Math.round(from.getBlue() + (to.getBlue() - from.getBlue()) * weight));
-    }
-
     private final class StyledSwitch extends JToggleButton {
 
         private StyledSwitch() {
@@ -312,7 +305,7 @@ public class SwingSwitch implements Switch<JToggleButton> {
             Color tone = tone();
             boolean active = isEnabled();
 
-            Color track = active ? blend(Theme.border(), blend(Theme.surface(), tone, 0.5), position) : Theme.border();
+            Color track = active ? Theme.mix(Theme.border(), Theme.mix(Theme.surface(), tone, 0.5), position) : Theme.border();
             g2.setColor(track);
             g2.fillRoundRect(left + PAD + 2, (int) Math.round(centerY - trackHeight / 2.0),
                     thumb * 2 - 4, trackHeight, trackHeight, trackHeight);
@@ -323,9 +316,9 @@ public class SwingSwitch implements Switch<JToggleButton> {
                         thumb + PAD * 2, thumb + PAD * 2));
             }
             Ellipse2D knob = new Ellipse2D.Double(thumbX + 0.5, centerY - thumb / 2.0 + 0.5, thumb - 1, thumb - 1);
-            g2.setColor(active ? blend(Theme.surface(), tone, position) : Theme.background());
+            g2.setColor(active ? Theme.mix(Theme.surface(), tone, position) : Theme.background());
             g2.fill(knob);
-            g2.setColor(active ? blend(Theme.mutedText(), tone, position) : Theme.border());
+            g2.setColor(active ? Theme.mix(Theme.mutedText(), tone, position) : Theme.border());
             g2.setStroke(new BasicStroke(1f));
             g2.draw(knob);
         }

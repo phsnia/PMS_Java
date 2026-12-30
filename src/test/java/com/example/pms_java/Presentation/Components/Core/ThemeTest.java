@@ -35,6 +35,29 @@ class ThemeTest {
     }
 
     @Test
+    void statusColorsDifferAndAreMappedToTheNewTheme() throws Exception {
+        for (ThemePalette theme : ThemeRegistry.all()) {
+            assertThat(new Color[]{theme.accent(), theme.danger(), theme.success(), theme.info(), theme.warning()})
+                    .as(theme.id()).doesNotHaveDuplicates();
+        }
+        ThemePalette night = TokyoNightTheme.PALETTE;
+        assertThatThrownBy(() -> new ThemePalette("x", "X", Color.RED, Color.RED, Color.RED, Color.RED, Color.RED,
+                Color.RED, Color.RED, null, Color.RED, Color.RED, Color.RED, Color.RED))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("success");
+        invokeAndWait(() -> {
+            Color[] before = {Theme.success(), Theme.info(), Theme.warning()};
+            Color[] after = {night.success(), night.info(), night.warning()};
+            ThemeManager.setTheme("tokyo-night");
+            for (int i = 0; i < before.length; i++) {
+                JLabel label = new JLabel("x");
+                label.setForeground(before[i]);
+                Theme.refresh(label);
+                assertThat(label.getForeground()).isEqualTo(after[i]);
+            }
+        });
+    }
+
+    @Test
     void defaultsToAntAndRejectsUnknownTheme() {
         assertThat(ThemeManager.current().id()).isEqualTo("ant");
         assertThatThrownBy(() -> ThemeManager.setTheme("missing"))
@@ -64,23 +87,26 @@ class ThemeTest {
     void selectorShowsActiveThemeAndAppliesSelection() throws Exception {
         invokeAndWait(() -> {
             ThemeSelector selector = new ThemeSelector();
-            assertThat(selector.peer().getItemCount()).isEqualTo(3);
+            assertThat(selector.optionCount()).isEqualTo(3);
             assertThat(selector.selected()).isEqualTo("Ant");
 
-            selector.peer().setSelectedItem("Tokyo Night");
+            selector.select("tokyo-night");
 
             assertThat(ThemeManager.current().id()).isEqualTo("tokyo-night");
             assertThat(selector.selected()).isEqualTo("Tokyo Night");
-            assertThat(selector.peer().getSelectedItem()).isEqualTo("Tokyo Night");
 
-            selector.peer().setSelectedItem("Monokai");
+            selector.select("monokai");
 
             assertThat(ThemeManager.current().id()).isEqualTo("monokai");
             assertThat(selector.selected()).isEqualTo("Monokai");
 
             selector.select("ant");
             assertThat(ThemeManager.current().id()).isEqualTo("ant");
-            assertThat(selector.peer().getSelectedItem()).isEqualTo("Ant");
+            assertThat(selector.selected()).isEqualTo("Ant");
+
+            ThemeManager.setTheme("monokai");
+            assertThat(selector.peer().getAccessibleContext().getAccessibleDescription())
+                    .isEqualTo("Monokai");
         });
     }
 

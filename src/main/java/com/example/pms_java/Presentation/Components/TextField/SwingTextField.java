@@ -675,6 +675,16 @@ public class SwingTextField implements TextField<JPanel> {
         }
 
         @Override
+        public Dimension getMinimumSize() {
+            if (isMinimumSizeSet()) {
+                return super.getMinimumSize();
+            }
+            // Without a layout, Swing answers with the current size and the field could never shrink.
+            Dimension preferred = getPreferredSize();
+            return new Dimension(Math.min(80, preferred.width), preferred.height);
+        }
+
+        @Override
         public Dimension getMaximumSize() {
             if (isMaximumSizeSet()) {
                 return super.getMaximumSize();

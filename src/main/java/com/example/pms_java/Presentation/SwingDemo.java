@@ -14,13 +14,20 @@ import com.example.pms_java.Presentation.Components.Crud.SwingCrud;
 import com.example.pms_java.Presentation.Components.Dashboard.Dashboard;
 import com.example.pms_java.Presentation.Components.Dashboard.DashboardData;
 import com.example.pms_java.Presentation.Components.DataGrid.Column;
+import com.example.pms_java.Presentation.Components.DataGrid.ExportOptions;
 import com.example.pms_java.Presentation.Components.DataGrid.SwingDataGrid;
 import com.example.pms_java.Presentation.Components.DragDrop.SwingFileDropZone;
-import com.example.pms_java.Presentation.Components.DropMenu.SwingDropMenu;
-import com.example.pms_java.Presentation.Components.FileImportExport.FileImportExport;
-import com.example.pms_java.Presentation.Components.FileImportExport.TabularColumn;
-import com.example.pms_java.Presentation.Components.FileImportExport.TabularRow;
-import com.example.pms_java.Presentation.Components.FileImportExport.TabularRowResult;
+import com.example.pms_java.Presentation.Components.Feedback.Alert.AlertSeverity;
+import com.example.pms_java.Presentation.Components.Feedback.Alert.AlertVariant;
+import com.example.pms_java.Presentation.Components.Feedback.Alert.SwingAlert;
+import com.example.pms_java.Presentation.Components.Feedback.Dialog.DialogWidth;
+import com.example.pms_java.Presentation.Components.Feedback.Dialog.SwingDialog;
+import com.example.pms_java.Presentation.Components.Feedback.Progress.CircularProgressVariant;
+import com.example.pms_java.Presentation.Components.Feedback.Progress.LinearProgress;
+import com.example.pms_java.Presentation.Components.Feedback.Progress.LinearProgressVariant;
+import com.example.pms_java.Presentation.Components.Feedback.Progress.ProgressColor;
+import com.example.pms_java.Presentation.Components.Feedback.Skeleton.SkeletonAnimation;
+import com.example.pms_java.Presentation.Components.Feedback.Skeleton.SkeletonVariant;
 import com.example.pms_java.Presentation.Components.Button.ButtonColor;
 import com.example.pms_java.Presentation.Components.Button.ButtonSize;
 import com.example.pms_java.Presentation.Components.Button.ButtonVariant;
@@ -32,7 +39,19 @@ import com.example.pms_java.Presentation.Components.Icon.IconColor;
 import com.example.pms_java.Presentation.Components.Icon.IconSize;
 import com.example.pms_java.Presentation.Components.Icon.MaterialIcon;
 import com.example.pms_java.Presentation.Components.Icon.SvgIcon;
-import com.example.pms_java.Presentation.Components.MenuList.SwingMenuList;
+import com.example.pms_java.Presentation.Components.ImportExport.FileImportExport;
+import com.example.pms_java.Presentation.Components.ImportExport.TabularColumn;
+import com.example.pms_java.Presentation.Components.ImportExport.TabularRow;
+import com.example.pms_java.Presentation.Components.ImportExport.TabularRowResult;
+import com.example.pms_java.Presentation.Components.Layout.Align;
+import com.example.pms_java.Presentation.Components.Layout.BoxColor;
+import com.example.pms_java.Presentation.Components.Layout.Breakpoint;
+import com.example.pms_java.Presentation.Components.Layout.ContainerWidth;
+import com.example.pms_java.Presentation.Components.Layout.GridSize;
+import com.example.pms_java.Presentation.Components.Layout.Justify;
+import com.example.pms_java.Presentation.Components.Layout.SwingContainer;
+import com.example.pms_java.Presentation.Components.Layout.SwingGrid;
+import com.example.pms_java.Presentation.Components.Layout.SwingStack;
 import com.example.pms_java.Presentation.Components.Select.SelectSize;
 import com.example.pms_java.Presentation.Components.Select.SelectVariant;
 import com.example.pms_java.Presentation.Components.Select.SwingSelect;
@@ -51,6 +70,7 @@ import com.example.pms_java.Presentation.Components.Switch.SwitchLabelPlacement;
 import com.example.pms_java.Presentation.Components.Switch.SwitchSize;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -107,9 +127,11 @@ public final class SwingDemo {
         JPanel pages = new JPanel(cards);
         pages.setOpaque(false);
 
-        String[] names = {"Text fields", "Drop menu", "Menu list", "Data grid", "File drop",
+        String[] names = {"Text fields", "Data grid", "File drop",
                 "Import / export", "Dashboard", "CRUD", "Button", "Checkbox", "Select",
-                "Switch", "Slider", "Pagination", "Icons", "Animation"};
+                "Switch", "Slider", "Pagination", "Icons", "Animation",
+                "Alert", "Skeleton", "Progress", "Dialog",
+                "Stack", "Grid", "Box", "Container"};
         sidebar.addSection("Components");
         for (int i = 0; i < names.length; i++) {
             final String name = names[i];
@@ -122,21 +144,27 @@ public final class SwingDemo {
         sidebar.setActive(0);
 
         pages.add(textFieldDemo(ui), names[0]);
-        pages.add(dropMenuDemo(ui), names[1]);
-        pages.add(menuListDemo(ui), names[2]);
-        pages.add(dataGridDemo(ui, app, names[3]), names[3]);
-        pages.add(fileDropDemo(ui), names[4]);
-        pages.add(fileImportExportDemo(ui), names[5]);
-        pages.add(dashboardDemo(ui), names[6]);
-        pages.add(crudDemo(ui), names[7]);
-        pages.add(buttonDemo(ui), names[8]);
-        pages.add(checkboxDemo(ui), names[9]);
-        pages.add(selectDemo(ui), names[10]);
-        pages.add(switchDemo(ui), names[11]);
-        pages.add(sliderDemo(ui), names[12]);
-        pages.add(paginationDemo(ui), names[13]);
-        pages.add(iconsDemo(ui), names[14]);
-        pages.add(animationDemo(ui), names[15]);
+        pages.add(dataGridDemo(ui, app, names[1]), names[1]);
+        pages.add(fileDropDemo(ui), names[2]);
+        pages.add(fileImportExportDemo(ui), names[3]);
+        pages.add(dashboardDemo(ui), names[4]);
+        pages.add(crudDemo(ui), names[5]);
+        pages.add(buttonDemo(ui), names[6]);
+        pages.add(checkboxDemo(ui), names[7]);
+        pages.add(selectDemo(ui), names[8]);
+        pages.add(switchDemo(ui), names[9]);
+        pages.add(sliderDemo(ui), names[10]);
+        pages.add(paginationDemo(ui), names[11]);
+        pages.add(iconsDemo(ui), names[12]);
+        pages.add(animationDemo(ui), names[13]);
+        pages.add(alertDemo(ui), names[14]);
+        pages.add(skeletonDemo(ui), names[15]);
+        pages.add(progressDemo(ui), names[16]);
+        pages.add(dialogDemo(ui), names[17]);
+        pages.add(stackDemo(ui), names[18]);
+        pages.add(gridDemo(ui), names[19]);
+        pages.add(boxDemo(ui), names[20]);
+        pages.add(containerDemo(ui), names[21]);
 
         app.sidebar(sidebar);
         app.setContent(pages);
@@ -155,7 +183,7 @@ public final class SwingDemo {
      * page height.
      */
     private static final class DemoPage extends JPanel {
-        private final JPanel body = new JPanel();
+        private final SwingStack body = SwingStack.column().gap(8);
 
         private DemoPage(String title) {
             super(new BorderLayout());
@@ -168,11 +196,9 @@ public final class SwingDemo {
             heading.setFont(Theme.FONT_BOLD);
             add(heading, BorderLayout.NORTH);
 
-            body.setOpaque(false);
-            body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
-            body.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
+            body.peer().setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
 
-            JScrollPane scroll = new JScrollPane(body,
+            JScrollPane scroll = new JScrollPane(body.peer(),
                     JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                     JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
             scroll.setBorder(null);
@@ -186,14 +212,15 @@ public final class SwingDemo {
          * Adds a left-aligned row that respects the component's preferred size.
          */
         private DemoPage addField(JComponent component) {
-            JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-            row.setOpaque(false);
-            row.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
-            row.add(component);
-            // BoxLayout distributes extra height up to each child's maximum, so
-            // cap the row at its preferred height instead of letting it stretch.
-            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
-            body.add(row);
+            body.add(SwingStack.row().align(Align.START).add(component).peer());
+            return this;
+        }
+
+        /**
+         * Adds a component that fills the width and chooses its own height.
+         */
+        private DemoPage addWide(JComponent component) {
+            body.add(new SwingGrid().add(component, 12).peer());
             return this;
         }
     }
@@ -244,57 +271,6 @@ public final class SwingDemo {
         actions.add(read);
         panel.addField(values);
         panel.addField(actions);
-        return panel;
-    }
-
-    private static DemoPage dropMenuDemo(UI ui) {
-        DemoPage panel = page("Drop menu");
-        JLabel selected = new JLabel("No selection");
-        SwingDropMenu menu = ui.dropMenu("Ongoing", "Completed", "Hiatus");
-        menu.setPlaceholder("Choose a status...");
-        menu.onSelect(value -> selected.setText("Selected: " + value));
-        menu.peer().setPreferredSize(new Dimension(320, 32));
-
-        SwingDropMenu countries = ui.dropMenu("Vietnam", "Japan", "France");
-        countries.peer().setPreferredSize(new Dimension(320, 32));
-
-        javax.swing.JButton replace = new javax.swing.JButton("Replace items (no stale event)");
-        replace.addActionListener(e -> menu.setItems("Draft", "Review", "Published"));
-        javax.swing.JButton disable = new javax.swing.JButton("Toggle enabled");
-        disable.addActionListener(e -> menu.setEnabled(!menu.peer().isEnabled()));
-
-        panel.addField(menu.peer());
-        panel.addField(countries.peer());
-        panel.addField(selected);
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        actions.setOpaque(false);
-        actions.add(replace);
-        actions.add(disable);
-        panel.addField(actions);
-        return panel;
-    }
-
-    private static DemoPage menuListDemo(UI ui) {
-        DemoPage panel = page("Menu list");
-        JLabel result = new JLabel("No action yet");
-        SwingMenuList menu = ui.menuList("Actions")
-                .add("File/New", () -> result.setText("File > New"))
-                .add("File/Open", () -> result.setText("File > Open"))
-                .add("File/Recent/Last week", () -> result.setText("File > Recent > Last week"))
-                .addSeparator()
-                .add("Edit/Undo", () -> result.setText("Edit > Undo"))
-                .add("Edit/Redo", () -> result.setText("Edit > Redo"))
-                .add("Help/Disabled item", () -> {
-                }, false);
-
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        actions.setOpaque(false);
-        javax.swing.JButton remove = new javax.swing.JButton("Remove File/Open");
-        remove.addActionListener(e -> menu.remove("File/Open"));
-        actions.add(menu.peer());
-        actions.add(remove);
-        panel.addField(actions);
-        panel.addField(result);
         return panel;
     }
 
@@ -479,6 +455,9 @@ public final class SwingDemo {
                 .addColumn(Column.of("Author", String.class, MangaRow::author).width(160));
         table.rows(samples());
         table.pageSize(8);
+        // This page shows the separate import/export toolbar, so the grid leaves out its own button.
+        ExportOptions<MangaRow> off = new ExportOptions<MangaRow>().disableToolbarButton(true);
+        table.csvOptions(off).excelOptions(off).printOptions(off);
 
         JLabel count = new JLabel();
         Runnable updateCount = () -> count.setText("Table rows: " + table.rowCount()
@@ -618,6 +597,131 @@ public final class SwingDemo {
         return panel;
     }
 
+    private static DemoPage alertDemo(UI ui) {
+        DemoPage panel = page("Alert");
+        for (AlertSeverity severity : AlertSeverity.values()) {
+            panel.addWide(ui.alert(severity, "This is the standard alert for " + severity + ".").peer());
+        }
+        panel.addWide(ui.alert(AlertSeverity.INFO, "Outlined").variant(AlertVariant.OUTLINED).peer());
+        panel.addWide(ui.alert(AlertSeverity.ERROR, "Filled").variant(AlertVariant.FILLED).peer());
+        panel.addWide(ui.alert(AlertSeverity.WARNING, "The order was saved, but the printer did not answer. "
+                + "Check that it is switched on and connected, then print the receipt again from the order page.")
+                .title("Receipt not printed")
+                .action(ui.button("Retry").size(ButtonSize.SMALL).variant(ButtonVariant.TEXT).peer()).peer());
+
+        SwingAlert closable = ui.alert("Close me").showIcon(false);
+        SwingTransition collapse = ui.collapse(closable.peer()).show();
+        closable.onClose(collapse::hide);
+        panel.addWide(collapse.peer());
+        panel.addField(ui.button("Show again").variant(ButtonVariant.OUTLINED).onClick(collapse::show).peer());
+        return panel;
+    }
+
+    private static DemoPage skeletonDemo(UI ui) {
+        DemoPage panel = page("Skeleton");
+        SwingButton loaded = ui.button("Loaded button");
+        CardLayout cards = new CardLayout();
+        JPanel content = new JPanel(cards);
+        content.setOpaque(false);
+        content.add(componentRow(ui.skeleton().sizeOf(loaded.peer()).variant(SkeletonVariant.ROUNDED).peer()), "loading");
+        content.add(componentRow(loaded.peer()), "loaded");
+        panel.addField(ui.checkbox("Loaded").onChange(on -> cards.show(content, on ? "loaded" : "loading")).peer());
+        panel.addField(content);
+        for (SkeletonAnimation animation : SkeletonAnimation.values()) {
+            panel.addField(componentRow(new JLabel(animation.name()),
+                    ui.skeleton(SkeletonVariant.CIRCULAR).width(40).height(40).animation(animation).peer(),
+                    ui.skeleton(SkeletonVariant.RECTANGULAR).width(120).height(60).animation(animation).peer(),
+                    ui.skeleton(SkeletonVariant.ROUNDED).width(120).height(60).animation(animation).peer()));
+            panel.addWide(ui.skeleton().animation(animation).peer());
+        }
+        panel.addWide(ui.skeleton().font(Theme.TITLE_FONT).peer());
+        return panel;
+    }
+
+    private static DemoPage progressDemo(UI ui) {
+        DemoPage panel = page("Progress");
+        List<JComponent> circles = new ArrayList<>();
+        for (ProgressColor color : ProgressColor.values()) {
+            circles.add(ui.circularProgress().color(color).peer());
+        }
+        panel.addField(componentRow(circles.toArray(JComponent[]::new)));
+        panel.addField(componentRow(
+                ui.circularProgress().size(24).peer(),
+                ui.circularProgress().variant(CircularProgressVariant.DETERMINATE).showTrack(true).value(25).peer(),
+                ui.circularProgress().variant(CircularProgressVariant.DETERMINATE).showTrack(true).size(56)
+                        .showLabel(true).value(70).peer()));
+        panel.addWide(ui.linearProgress().peer());
+        panel.addWide(ui.linearProgress().variant(LinearProgressVariant.QUERY).color(ProgressColor.SECONDARY).peer());
+        panel.addWide(ui.linearProgress().variant(LinearProgressVariant.BUFFER).valueBuffer(60).value(30).peer());
+
+        LinearProgress upload = ui.linearProgress().variant(LinearProgressVariant.DETERMINATE)
+                .bounds(0, 8).showLabel(true).labelFormat(files -> Math.round(files) + " of 8 files")
+                .accessibleName("Upload");
+        panel.addWide(upload.peer());
+        Timer timer = new Timer(500, null);
+        timer.addActionListener(e -> {
+            upload.value(upload.value() + 1);
+            if (upload.value() == upload.max()) {
+                timer.stop();
+            }
+        });
+        panel.addField(ui.button("Upload").onClick(() -> {
+            upload.value(0);
+            timer.restart();
+        }).peer());
+        return panel;
+    }
+
+    private static DemoPage dialogDemo(UI ui) {
+        DemoPage panel = page("Dialog");
+        JLabel result = new JLabel("Open a dialog");
+
+        SwingDialog confirm = ui.dialog(panel).title("Delete this order?").text("This cannot be undone.").alert(true)
+                .onClose(reason -> result.setText("Dismissed: " + reason));
+        confirm.actions(
+                ui.button("Cancel").variant(ButtonVariant.TEXT).onClick(confirm::close),
+                ui.button("Delete").color(ButtonColor.ERROR).onClick(() -> {
+                    confirm.close();
+                    result.setText("Deleted");
+                }));
+
+        SwingTextField name = ui.textfield().label("Name").fullWidth(true);
+        SwingSelect role = ui.select("Cashier", "Manager").label("Role");
+        JPanel fields = new JPanel();
+        fields.setOpaque(false);
+        fields.setLayout(new BoxLayout(fields, BoxLayout.Y_AXIS));
+        fields.add(name.peer());
+        fields.add(Box.createVerticalStrut(8));
+        fields.add(role.peer());
+        SwingDialog form = ui.dialog(panel).title("New user").content(fields)
+                .maxWidth(DialogWidth.XS).fullWidth(true);
+        form.actions(
+                ui.button("Delete...").variant(ButtonVariant.TEXT).onClick(confirm::open),
+                ui.button("Save").onClick(() -> {
+                    form.close();
+                    result.setText("Saved: " + name.text());
+                }));
+
+        SwingDialog terms = ui.dialog(panel).title("Terms").dividers(true)
+                .text("Every sale is final unless the law says otherwise.\n".repeat(60));
+        terms.actions(ui.button("Agree").onClick(terms::close));
+
+        SwingDialog full = ui.dialog(panel).title("Full screen").fullScreen(true).text("Press Escape to go back.");
+        full.actions(ui.button("Close").onClick(full::close));
+
+        SwingDialog floating = ui.dialog(panel).title("Not modal").modal(false).text("The page can still be used.");
+        floating.actions(ui.button("Close").onClick(floating::close));
+
+        panel.addField(result);
+        panel.addField(componentRow(
+                ui.button("Alert dialog").onClick(confirm::open).peer(),
+                ui.button("Form").onClick(form::open).peer(),
+                ui.button("Long text").onClick(terms::open).peer(),
+                ui.button("Full screen").onClick(full::open).peer(),
+                ui.button("Not modal").onClick(floating::open).peer()));
+        return panel;
+    }
+
     private static DemoPage paginationDemo(UI ui) {
         DemoPage panel = page("Pagination");
         JLabel result = new JLabel("Page 5 of 10");
@@ -747,18 +851,77 @@ public final class SwingDemo {
         return panel;
     }
 
-    private static JPanel componentRow(JComponent... components) {
-        JPanel row = new JPanel();
-        row.setLayout(new BoxLayout(row, BoxLayout.X_AXIS));
-        row.setOpaque(false);
-        for (int i = 0; i < components.length; i++) {
-            if (i > 0) {
-                row.add(javax.swing.Box.createHorizontalStrut(8));
-            }
-            components[i].setAlignmentY(java.awt.Component.TOP_ALIGNMENT);
-            row.add(components[i]);
+    private static JPanel tile(UI ui, String text) {
+        return ui.box(new JLabel(text)).padding(12).color(BoxColor.BACKGROUND).border(true).rounded(6).peer();
+    }
+
+    private static DemoPage stackDemo(UI ui) {
+        DemoPage panel = page("Stack");
+        SwingStack row = ui.row().gap(8).align(Align.CENTER)
+                .add(tile(ui, "One"), tile(ui, "Two"), ui.button("Button").peer());
+        SwingSelect align = ui.select("STRETCH", "START", "CENTER", "END").label("Align").value("CENTER")
+                .onChange(value -> row.align(Align.valueOf(value.getFirst())));
+        SwingSelect justify = ui.select("START", "CENTER", "END", "SPACE_BETWEEN").label("Justify").value("START")
+                .onChange(value -> row.justify(Justify.valueOf(value.getFirst())));
+        panel.addField(ui.row().gap(16).align(Align.CENTER).add(align.peer(), justify.peer(),
+                ui.checkbox("Dividers").onChange(row::dividers).peer()).peer());
+        panel.addWide(ui.slider(0, 48).value(8).onChange(value -> row.gap(value.getFirst().intValue())).peer());
+        panel.addWide(row.peer());
+
+        panel.addWide(ui.stack().gap(8).add(
+                new JLabel("A search field that takes the remaining space, and text that wraps:"),
+                ui.row().gap(8).align(Align.CENTER).grow(ui.textfield().label("Search").peer())
+                        .add(ui.button("Search").peer()).peer(),
+                ui.alert(AlertSeverity.INFO, "Make the window narrower. This alert needs more lines then, and "
+                        + "everything below it moves down without any code in the page.").peer(),
+                ui.row().gap(8).justify(Justify.END).add(ui.button("Cancel").variant(ButtonVariant.TEXT).peer(),
+                        ui.button("Save").peer()).peer()).peer());
+        return panel;
+    }
+
+    private static DemoPage gridDemo(UI ui) {
+        DemoPage panel = page("Grid");
+        SwingGrid cards = ui.grid().gap(12);
+        GridSize size = GridSize.of(12).from(Breakpoint.SM, 6).from(Breakpoint.MD, 3);
+        for (String name : List.of("Rooms", "Guests", "Orders", "Revenue")) {
+            cards.add(tile(ui, name), size);
         }
-        return row;
+        panel.addWide(cards.peer());
+        panel.addWide(ui.grid().gap(12)
+                .add(ui.textfield().label("First name").peer(), 6)
+                .add(ui.textfield().label("Last name").peer(), 6)
+                .add(ui.textfield().label("Street").peer(), 8)
+                .add(ui.select("Hanoi", "Hue").label("City").peer(), 4)
+                .add(ui.button("Save").peer(), GridSize.auto()).peer());
+        panel.addWide(ui.grid().gap(4).add(tile(ui, "grow")).add(tile(ui, "natural width"), GridSize.auto())
+                .add(tile(ui, "grow")).peer());
+        return panel;
+    }
+
+    private static DemoPage boxDemo(UI ui) {
+        DemoPage panel = page("Box");
+        panel.addWide(ui.grid().gap(16)
+                .add(ui.box(new JLabel("Padding only")).padding(16).peer(), GridSize.auto())
+                .add(ui.box(new JLabel("Background")).padding(16).color(BoxColor.BACKGROUND).peer(), GridSize.auto())
+                .add(ui.box(new JLabel("Border")).padding(16).border(true).peer(), GridSize.auto())
+                .add(ui.box(new JLabel("Rounded card")).padding(16, 32).color(BoxColor.BACKGROUND).border(true)
+                        .rounded(12).peer(), GridSize.auto()).peer());
+        return panel;
+    }
+
+    private static DemoPage containerDemo(UI ui) {
+        DemoPage panel = page("Container");
+        SwingContainer container = ui.container(tile(ui, "Centered content")).maxWidth(ContainerWidth.XS);
+        SwingSelect width = ui.select("XS", "SM", "MD", "LG", "XL", "NONE").label("Largest width").value("XS")
+                .onChange(value -> container.maxWidth(ContainerWidth.valueOf(value.getFirst())));
+        panel.addField(ui.row().gap(16).align(Align.CENTER).add(width.peer(),
+                ui.checkbox("Side padding").checked(true).onChange(container::gutters).peer()).peer());
+        panel.addWide(ui.box(container.peer()).border(true).peer());
+        return panel;
+    }
+
+    private static JPanel componentRow(JComponent... components) {
+        return SwingStack.row().gap(8).align(Align.START).add(components).peer();
     }
 
     private static DemoPage iconsDemo(UI ui) {
@@ -859,11 +1022,16 @@ public final class SwingDemo {
                 .fields(List.of(
                         CrudField.<DemoNote>text("Title", note -> note.title,
                                 (note, value) -> note.title = value).required(),
-                        CrudField.<DemoNote>text("Body", note -> note.body,
-                                (note, value) -> note.body = value),
+                        CrudField.<DemoNote>of("Body", fieldUi -> {
+                            SwingTextField body = fieldUi.textfield().label("Body").fullWidth(true).multiline(true);
+                            return new CrudField.Editor(body.peer(), body::text, body::text);
+                        }, note -> note.body, (note, value) -> note.body = value),
                         CrudField.<DemoNote>drop("Status", List.of("draft", "published"),
-                                note -> note.status, (note, value) -> note.status = value)))
+                                note -> note.status, (note, value) -> note.status = value).required(),
+                        CrudField.<DemoNote>toggle("Pinned", note -> note.pinned,
+                                (note, value) -> note.pinned = value)))
                 .idOf(note -> note.id)
+                .dataGrid(grid -> grid.csvOptions(new ExportOptions<DemoNote>().utf8WithBom(true)))
                 .build();
         return crud.peer();
     }
@@ -885,6 +1053,8 @@ public final class SwingDemo {
         table.setCrudEnabled(true);
         table.setCreateHandler(() -> showForm(ui, app, title, null));
         table.setEditHandler(row -> showForm(ui, app, title, row));
+        table.exportFileName("manga");
+        table.csvOptions(new ExportOptions<MangaRow>().utf8WithBom(true));
 
         JLabel status = new JLabel("Select a row");
         table.onRowSelectionModelChange(rows -> status.setText(rows.isEmpty() ? "Select a row"
@@ -903,9 +1073,9 @@ public final class SwingDemo {
                 .label("Author");
         SwingTextField yearBox = ui.textfield(existing == null || existing.year() == null
                 ? "" : String.valueOf(existing.year())).label("Year");
-        SwingDropMenu statusBox = ui.dropMenu("ongoing", "completed", "hiatus")
-                .setPlaceholder("Status")
-                .select(existing == null ? 0 : Math.max(0, statusIndex(existing.status())));
+        SwingSelect statusBox = ui.select("ongoing", "completed", "hiatus")
+                .placeholder("Status")
+                .value(existing == null ? "ongoing" : existing.status().toLowerCase(Locale.ROOT));
 
         return ui.<MangaRow>form(app.frame(), title)
                 .addText(titleBox)
@@ -929,18 +1099,6 @@ public final class SwingDemo {
                             year, authorBox.text().trim()));
                 })
                 .show();
-    }
-
-    private static int statusIndex(String status) {
-        if (status == null) {
-            return -1;
-        }
-        return switch (status.toLowerCase(Locale.ROOT)) {
-            case "ongoing" -> 0;
-            case "completed" -> 1;
-            case "hiatus" -> 2;
-            default -> -1;
-        };
     }
 
     private static Short parseYear(String text) {
@@ -978,6 +1136,7 @@ public final class SwingDemo {
         private String title;
         private String body;
         private String status;
+        private boolean pinned;
 
         private DemoNote(String id, String title, String body, String status) {
             this.id = id;
@@ -987,7 +1146,9 @@ public final class SwingDemo {
         }
 
         private DemoNote copy() {
-            return new DemoNote(id, title, body, status);
+            DemoNote copy = new DemoNote(id, title, body, status);
+            copy.pinned = pinned;
+            return copy;
         }
     }
 

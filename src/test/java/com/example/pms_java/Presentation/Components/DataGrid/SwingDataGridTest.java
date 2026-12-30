@@ -2,9 +2,14 @@ package com.example.pms_java.Presentation.Components.DataGrid;
 
 import org.junit.jupiter.api.Test;
 
+import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JPanel;
+import javax.swing.JRootPane;
 import javax.swing.JTable;
 import javax.swing.table.JTableHeader;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.lang.reflect.InvocationTargetException;
@@ -253,6 +258,70 @@ class SwingDataGridTest {
 
             grid.columnVisibility(0, true);
             assertThat(grid.filteredRowCount()).isEqualTo(1);
+        });
+    }
+
+    @Test
+    void deletingAsksFirstAndRemovesTheRightRowEvenWhenRowsChanged() {
+        onEdt(() -> {
+            List<Row> deleted = new ArrayList<>();
+            SwingDataGrid<Row> grid = newGrid().setCrudEnabled(true).setDeleteHandler(deleted::add);
+            grid.rows(List.of(new Row("One", 1), new Row("Two", 2)));
+            JRootPane window = new JRootPane();
+            window.getContentPane().add(grid.peer());
+
+            grid.tableComponent().setRowSelectionInterval(1, 1);
+            grid.deleteSelectedItem();
+            dialogButton(window, "Cancel").doClick();
+            assertThat(deleted).isEmpty();
+            assertThat(grid.rowCount()).isEqualTo(2);
+
+            grid.deleteSelectedItem();
+            grid.removeRow(0);
+            dialogButton(window, "Delete").doClick();
+            assertThat(deleted).containsExactly(new Row("Two", 2));
+            assertThat(grid.rowCount()).isZero();
+        });
+    }
+
+    private static JButton dialogButton(Container parent, String text) {
+        for (Component child : parent.getComponents()) {
+            if (child instanceof JButton button && text.equals(button.getText())) {
+                return button;
+            }
+            if (child instanceof Container container && dialogButton(container, text) != null) {
+                return dialogButton(container, text);
+            }
+        }
+        return null;
+    }
+
+    @Test
+    void toolbarControlsNeverOverlapAndTheButtonsStayAtTheRight() {
+        onEdt(() -> {
+            SwingDataGrid<Row> grid = newGrid().setCrudEnabled(true);
+            JButton export = dialogButton(grid.peer(), "Export");
+            JButton add = dialogButton(grid.peer(), "Add");
+            JPanel toolbar = (JPanel) export.getParent().getParent();
+            for (boolean selector : new boolean[]{true, false}) {
+                grid.disableColumnSelector(!selector);
+                for (int width : new int[]{460, 760, 1400}) {
+                    toolbar.setSize(width, 40);
+                    toolbar.doLayout();
+                    export.getParent().doLayout();
+                    int right = 0;
+                    for (Component child : toolbar.getComponents()) {
+                        if (child.isVisible()) {
+                            assertThat(child.getX()).as("width " + width).isGreaterThanOrEqualTo(right);
+                            right = child.getX() + child.getWidth();
+                        }
+                    }
+                    assertThat(right).isEqualTo(width);
+                    assertThat(add.getX()).isGreaterThanOrEqualTo(export.getX() + export.getWidth());
+                    assertThat(List.of(export.getHeight(), add.getHeight())).containsOnly(40);
+                    assertThat(toolbar.getComponent(0).getHeight()).isEqualTo(40);
+                }
+            }
         });
     }
 

@@ -289,6 +289,14 @@ public class SwingButton implements Button<JButton> {
         }
 
         @Override
+        public Dimension getMinimumSize() {
+            if (isMinimumSizeSet()) {
+                return super.getMinimumSize();
+            }
+            return getPreferredSize();
+        }
+
+        @Override
         public Dimension getMaximumSize() {
             if (isMaximumSizeSet()) {
                 return super.getMaximumSize();

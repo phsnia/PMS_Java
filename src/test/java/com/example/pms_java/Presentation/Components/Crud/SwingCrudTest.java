@@ -4,10 +4,15 @@ import com.example.pms_java.Presentation.Components.Core.Theme;
 import com.example.pms_java.Presentation.Components.Core.ThemeManager;
 import com.example.pms_java.Presentation.Components.Core.TokyoNightTheme;
 import com.example.pms_java.Presentation.Components.DataGrid.Column;
+import com.example.pms_java.Presentation.Components.DataGrid.ExportOptions;
+import com.example.pms_java.Presentation.Components.DataGrid.GridExportAccess;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.lang.reflect.InvocationTargetException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -126,6 +131,125 @@ class SwingCrudTest {
         assertThat(crud.currentPage()).isEqualTo(CrudPage.CREATE);
         assertThat(crud.formErrorText()).isEqualTo("Title is required.");
         assertThat(ds.createCalls).isZero();
+    }
+
+    @Test
+    void savingTwiceQuicklyCreatesOneItem() throws Exception {
+        NoteDataSource ds = new NoteDataSource();
+        SwingCrud<Note> crud = build(ds, null);
+        onEdt(() -> {
+            crud.navigate(CrudPage.CREATE);
+            assertThat(crud.saveForm()).isTrue();
+            assertThat(button(crud.peer(), "Save").isEnabled()).isFalse();
+            assertThat(crud.saveForm()).isFalse();
+        });
+        assertThat(crud.awaitIdle(5000)).isTrue();
+        assertThat(ds.createCalls).isEqualTo(1);
+        onEdt(() -> assertThat(button(crud.peer(), "Save").isEnabled()).isTrue());
+    }
+
+    @Test
+    void failedSaveKeepsTheFormAndCanBeRepeated() throws Exception {
+        NoteDataSource ds = new NoteDataSource();
+        SwingCrud<Note> crud = build(ds, null);
+        ds.failCreate = true;
+        onEdt(() -> {
+            crud.navigate(CrudPage.CREATE);
+            crud.setField("Title", "Kept");
+            crud.saveForm();
+        });
+        assertThat(crud.awaitIdle(5000)).isTrue();
+        assertThat(crud.currentPage()).isEqualTo(CrudPage.CREATE);
+        assertThat(crud.formErrorText()).isEqualTo("Could not save: create failed");
+        assertThat(crud.fieldValue("Title")).isEqualTo("Kept");
+
+        ds.failCreate = false;
+        onEdt(() -> assertThat(crud.saveForm()).isTrue());
+        assertThat(crud.awaitIdle(5000)).isTrue();
+        assertThat(crud.formErrorText()).isEmpty();
+        assertThat(crud.listTable().rowAt(0).title).isEqualTo("Kept");
+    }
+
+    @Test
+    void everyInvalidFieldShowsItsMessageUntilTheFormIsOpenedAgain() throws Exception {
+        List<String> shown = new ArrayList<>();
+        CrudField<Note> own = CrudField.<Note>of("Body", ui -> {
+            var field = ui.textfield();
+            return new CrudField.Editor(field.peer(), field::text, field::text, shown::add);
+        }, n -> n.body, (n, v) -> n.body = v).required();
+        CrudField<Note> silent = CrudField.<Note>of("Title", ui -> {
+            var field = ui.textfield();
+            return new CrudField.Editor(field.peer(), field::text, field::text);
+        }, n -> "", (n, v) -> n.title = v).required();
+        AtomicReference<SwingCrud<Note>> ref = new AtomicReference<>();
+        onEdt(() -> ref.set(baseBuilder(new NoteDataSource()).fields(List.of(own, silent)).build()));
+        SwingCrud<Note> crud = ref.get();
+        assertThat(crud.awaitIdle(5000)).isTrue();
+        onEdt(() -> {
+            crud.navigate(CrudPage.CREATE);
+            shown.clear();
+            assertThat(crud.saveForm()).isFalse();
+            assertThat(shown).containsExactly(null, "Body is required.");
+            assertThat(crud.formErrorText()).as("shown above the buttons").isEqualTo("Title is required.");
+            crud.navigate(CrudPage.CREATE);
+            assertThat(shown).last().isNull();
+            assertThat(crud.formErrorText()).isEmpty();
+        });
+    }
+
+    @Test
+    void failedListOffersRetry() throws Exception {
+        NoteDataSource ds = new NoteDataSource();
+        ds.failList = true;
+        SwingCrud<Note> crud = build(ds, null);
+        ds.failList = false;
+        ds.seed("n1", "One", "Body");
+        onEdt(() -> button(crud.peer(), "Retry").doClick());
+        assertThat(crud.awaitIdle(5000)).isTrue();
+        assertThat(crud.statusText()).isEqualTo("1 items");
+        assertThat(crud.listTable().rowCount()).isEqualTo(1);
+    }
+
+    @Test
+    void deleteAsksInADialogByDefault() throws Exception {
+        NoteDataSource ds = new NoteDataSource();
+        ds.seed("n1", "One", "Body");
+        SwingCrud<Note> crud = build(ds, null);
+        javax.swing.JRootPane window = new javax.swing.JRootPane();
+        onEdt(() -> {
+            window.getContentPane().add(crud.peer());
+            crud.requestDelete("n1");
+            button(window.getLayeredPane(), "Cancel").doClick();
+        });
+        assertThat(crud.awaitIdle(5000)).isTrue();
+        assertThat(ds.deleteCalls).isZero();
+
+        onEdt(() -> {
+            crud.requestDelete("n1");
+            assertThat(ds.deleteCalls).as("waits for the answer").isZero();
+            button(window.getLayeredPane(), "Delete").doClick();
+        });
+        assertThat(crud.awaitIdle(5000)).isTrue();
+        assertThat(ds.deleteCalls).isEqualTo(1);
+        assertThat(crud.listTable().rowCount()).isZero();
+    }
+
+    /**
+     * Finds a button by its text; an open dialog comes before the page.
+     */
+    private static javax.swing.JButton button(java.awt.Container parent, String text) {
+        for (java.awt.Component child : parent.getComponents()) {
+            if (child instanceof javax.swing.JButton button && text.equals(button.getText())) {
+                return button;
+            }
+            if (child instanceof java.awt.Container container) {
+                javax.swing.JButton found = button(container, text);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     @Test
@@ -268,6 +392,49 @@ class SwingCrudTest {
         assertThat(crud.peer().getBackground()).isEqualTo(TokyoNightTheme.PALETTE.background());
     }
 
+    @Test
+    void listExportHasTheConfiguredColumnsAndTheResourceName(@TempDir Path folder) throws Exception {
+        NoteDataSource ds = new NoteDataSource();
+        ds.seed("n1", "One", "Body 1");
+        SwingCrud<Note> crud = build(ds, null);
+        Path file = folder.resolve("notes.csv");
+
+        onEdt(() -> exportCsv(crud, folder));
+        awaitFile(file);
+        assertThat(Files.readString(file)).isEqualTo("ID,Title\r\nn1,One\r\n");
+    }
+
+    @Test
+    void screensCanChangeTheExportOptionsOfTheList(@TempDir Path folder) throws Exception {
+        NoteDataSource ds = new NoteDataSource();
+        ds.seed("n1", "One", "Body 1");
+        AtomicReference<SwingCrud<Note>> ref = new AtomicReference<>();
+        onEdt(() -> ref.set(baseBuilder(ds).dataGrid(grid -> grid
+                .csvOptions(new ExportOptions<Note>().delimiter(';').fields("Title", "ID"))).build()));
+        assertThat(ref.get().awaitIdle(5000)).isTrue();
+        Path file = folder.resolve("notes.csv");
+
+        onEdt(() -> exportCsv(ref.get(), folder));
+        awaitFile(file);
+        assertThat(Files.readString(file)).isEqualTo("Title;ID\r\nOne;n1\r\n");
+    }
+
+    /**
+     * Accepts the suggested name in the file dialog, which headless tests cannot open.
+     */
+    private static void exportCsv(SwingCrud<Note> crud, Path folder) {
+        GridExportAccess.acceptSuggestedNameIn(crud.listTable(), folder);
+        crud.listTable().exportDataAsCsv();
+    }
+
+    private static void awaitFile(Path file) throws Exception {
+        long deadline = System.nanoTime() + 20_000_000_000L;
+        while (!Files.exists(file)) {
+            assertThat(System.nanoTime()).isLessThan(deadline);
+            Thread.sleep(10);
+        }
+    }
+
     private static SwingCrud<Note> build(NoteDataSource ds, CrudDataSourceCache cache) throws Exception {
         AtomicReference<SwingCrud<Note>> ref = new AtomicReference<>();
         onEdt(() -> ref.set(baseBuilder(ds).dataSourceCache(cache).build()));
@@ -341,6 +508,7 @@ class SwingCrudTest {
         int deleteCalls;
         boolean failList;
         boolean failDelete;
+        boolean failCreate;
 
         void seed(String id, String title, String body) {
             notes.add(new Note(id, title, body));
@@ -369,6 +537,9 @@ class SwingCrudTest {
         @Override
         public Note create(Note values) {
             createCalls++;
+            if (failCreate) {
+                throw new RuntimeException("create failed");
+            }
             Note stored = values.copy();
             stored.id = "n" + (++sequence);
             notes.add(stored);

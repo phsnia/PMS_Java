@@ -35,6 +35,25 @@ Calls `frame` once per display frame until it is stopped; starting it twice has 
 
 Stops calling `frame`; does nothing when it is not running.
 
+## ShowingAnimation.java
+
+### `public final class ShowingAnimation`
+
+Runs an endless animation only while its component is visible, so hidden pages cost nothing.
+
+Used by the components of this library.
+
+### `public ShowingAnimation(JComponent component, Runnable frame)`
+
+Creates a disabled animation.
+
+- `component`: component whose visibility is followed
+- `frame`: called once per display frame on the EDT
+
+### `public void enabled(boolean enabled)`
+
+Turns the animation on or off; it still waits until the component is visible.
+
 ## SwingTransition.java
 
 ### `public class SwingTransition implements Transition`
@@ -469,6 +488,20 @@ Dark Monokai theme.
 
 Palette with id `monokai`.
 
+## PlainMenuItem.java
+
+### `public final class PlainMenuItem extends JMenuItem`
+
+Text-only popup menu entry in the colors of the theme, without the icon column of the look and feel.
+
+
+### `public PlainMenuItem(String label, int pad)`
+
+Creates an entry.
+
+- `label`: entry text
+- `pad`: space left and right of the text, in pixels
+
 ## SwingApp.java
 
 ### `public class SwingApp`
@@ -535,7 +568,7 @@ Sets the status bar text; `null` clears it.
 
 ### `public SwingApp addHeaderAction(JComponent component)`
 
-Adds an action component (for example a MenuList button) to the header.
+Adds an action component (for example a theme selector or button) to the header.
 
 
 ### `public <T extends JComponent> void sidebar(SideBar<T> bar)`
@@ -572,11 +605,6 @@ Appends a text field to the vertical content stack.
 Appends a sidebar to the vertical content stack; use `sidebar` to dock it instead.
 
 
-### `public <T extends JComponent> void add(DropMenu<T> component)`
-
-Appends a drop-down to the vertical content stack.
-
-
 ### `public void add(JComponent component)`
 
 Appends a component to the vertical content stack.
@@ -591,21 +619,6 @@ Adds a text field to a zone; see `add(JComponent, String)`.
 ### `public <T extends JComponent> void add(SideBar<T> component, String zone)`
 
 Adds a sidebar to a zone; see `add(JComponent, String)`.
-
-
-### `public <T extends JComponent> void add(DropMenu<T> component, String zone)`
-
-Adds a drop-down to a zone; see `add(JComponent, String)`.
-
-
-### `public <T extends JComponent> void add(MenuList<T> component)`
-
-Appends a menu button to the vertical content stack.
-
-
-### `public <T extends JComponent> void add(MenuList<T> component, String zone)`
-
-Adds a menu button to a zone; see `add(JComponent, String)`.
 
 
 ### `public <T, P extends JComponent> void add(DataGrid<T, P> component)`
@@ -703,6 +716,21 @@ Returns the active accent color.
 Returns the active error color.
 
 
+### `public static Color success()`
+
+Returns the active success color.
+
+
+### `public static Color info()`
+
+Returns the active info color.
+
+
+### `public static Color warning()`
+
+Returns the active warning color.
+
+
 ### `public static Color tableHeader()`
 
 Returns the active table header background color.
@@ -712,6 +740,12 @@ Returns the active table header background color.
 
 Returns the active alternate table row color.
 
+
+### `public static Color mix(Color from, Color to, double weight)`
+
+Mixes two colors.
+
+- `weight`: share of `to`, from 0 to 1
 
 ### `public static void install()`
 
@@ -775,6 +809,16 @@ Safe to call from any thread; blocks until the EDT has applied the theme.
 
 Restores the default theme and repaints every open window.
 
+
+### `public static void addListener(Runnable listener)`
+
+Registers a listener invoked on the EDT after the active theme changes.
+
+
+### `public static void removeListener(Runnable listener)`
+
+Removes a previously registered theme change listener.
+
 ## ThemePalette.java
 
 ### `public record ThemePalette(`
@@ -790,6 +834,9 @@ Immutable set of visual tokens for a presentation theme.
 - `mutedText`: secondary text
 - `accent`: accent and primary actions
 - `danger`: errors and destructive actions
+- `success`: completed work
+- `info`: neutral information
+- `warning`: something that needs attention
 - `tableHeader`: table header background
 - `tableAlternate`: alternate table row background
 - Raises `IllegalArgumentException`: when a text is blank or a color is `null`
@@ -850,7 +897,7 @@ Applies a theme and selects it in the drop-down.
 Returns the display name of the active theme.
 
 
-### `public JComboBox<String> peer()`
+### `public JButton peer()`
 
 Returns the Swing component to add to a layout.
 
@@ -885,11 +932,6 @@ Creates an empty text field.
 ### `public SwingTextField textfield(String text)`
 
 Creates a text field with initial text.
-
-
-### `public SwingDropMenu dropMenu(String... items)`
-
-Creates a native drop-down with the given items.
 
 
 ### `public SwingButton button()`
@@ -962,11 +1004,6 @@ Creates a drop-down that switches the theme at runtime.
 Creates an unconfigured CRUD view; configure it, then call `build()`.
 
 
-### `public SwingMenuList menuList(String label)`
-
-Creates a button that opens a hierarchical popup menu.
-
-
 ### `public SwingSideBar sidebar()`
 
 Creates an empty navigation sidebar.
@@ -986,6 +1023,69 @@ Creates a page navigation that starts on page `1`.
 ### `public <T> SwingDataGrid<T> dataGrid()`
 
 Creates an empty typed data grid; add columns before showing rows.
+
+
+### `public SwingAlert alert(String message)`
+
+Creates a success alert.
+
+
+### `public SwingAlert alert(AlertSeverity severity, String message)`
+
+Creates an alert.
+
+- Raises `NullPointerException`: when `severity` is `null`
+
+### `public SwingSkeleton skeleton()`
+
+Creates a placeholder for a line of text.
+
+
+### `public SwingSkeleton skeleton(SkeletonVariant variant)`
+
+Creates a placeholder with a shape.
+
+- Raises `NullPointerException`: when `variant` is `null`
+
+### `public SwingCircularProgress circularProgress()`
+
+Creates a turning circle for work of unknown length.
+
+
+### `public SwingLinearProgress linearProgress()`
+
+Creates a moving bar for work of unknown length.
+
+
+### `public SwingDialog dialog(Component owner)`
+
+Creates a closed dialog.
+
+- `owner`: window, or any component in it, that the dialog covers
+
+### `public SwingStack stack()`
+
+Creates an empty stack that places components below each other.
+
+
+### `public SwingStack row()`
+
+Creates an empty stack that places components beside each other.
+
+
+### `public SwingGrid grid()`
+
+Creates an empty grid of 12 columns.
+
+
+### `public SwingBox box(JComponent content)`
+
+Creates a box around a component.
+
+
+### `public SwingContainer container(JComponent content)`
+
+Creates a container that centers page content and limits its width.
 
 
 ### `public <T> FormDialog<T> form(Window owner, String title)`
@@ -1171,14 +1271,21 @@ Describes one editable field of a CRUD form.
 
 - `<T>`: item type
 
-### `public record Editor(JComponent component, Supplier<String> read, Consumer<String> write)`
+### `public record Editor(JComponent component, Supplier<String> read, Consumer<String> write,`
 
 Swing editor plus string read/write operations.
 
 - `component`: editor component shown in the form
 - `read`: reads the current text from the editor
 - `write`: writes text into the editor
-- Raises `NullPointerException`: when an argument is `null`
+- `error`: shows a message at the editor, or removes it for `null`; when this is `null` itself, the form
+shows the message above its buttons
+- Raises `NullPointerException`: when another argument is `null`
+
+### `public Editor(JComponent component, Supplier<String> read, Consumer<String> write)`
+
+Creates an editor that cannot show an error itself.
+
 
 ### `public static <T> CrudField<T> text(String label, Function<T, String> getter, BiConsumer<T, String> setter)`
 
@@ -1197,6 +1304,25 @@ Creates a drop-down field.
 - `options`: selectable values; `null` means none
 - `getter`: reads the value from an item
 - `setter`: writes the selected value back, or an empty string when nothing is selected
+- Raises `IllegalArgumentException`: when the label is blank
+
+### `public static <T> CrudField<T> toggle(String label, Function<T, Boolean> getter, BiConsumer<T, Boolean> setter)`
+
+Creates a switch, shown as "Yes" or "No" on the show page.
+
+- `label`: field label
+- `getter`: reads the value from an item; `null` means off
+- `setter`: writes the new value back to an item
+- Raises `IllegalArgumentException`: when the label is blank
+
+### `public static <T> CrudField<T> of(String label, Function<UI, Editor> editorFactory,`
+
+Creates a field with any other component, such as a slider or a multi-line text field.
+
+- `label`: field label, used for the show page and for messages; the editor shows its own
+- `editorFactory`: creates the editor of the form
+- `getter`: reads the value from an item as text
+- `setter`: writes the edited text back to an item
 - Raises `IllegalArgumentException`: when the label is blank
 
 ### `public CrudField<T> validate(Function<String, String> validator)`
@@ -1281,6 +1407,12 @@ Sets the supplier of a new item for the create form. Required.
 
 Replaces the list columns. At least one is required.
 
+
+### `public SwingCrud<T> dataGrid(Consumer<DataGrid<T, JPanel>> setup)`
+
+Changes the grid of the list page, for example its export options or density.
+
+- `setup`: called once by `build()`, after the view has set up the grid
 
 ### `public SwingCrud<T> fields(List<CrudField<T>> fields)`
 
@@ -1593,6 +1725,11 @@ Sets whether clicking the header sorts by this column, default `true`.
 Sets whether the user can hide this column, default `true`.
 
 
+### `public Column<T, V> disableExport(boolean disableExport)`
+
+Sets whether this column is left out of exports, default `false`.
+
+
 ### `public String title()`
 
 Returns the header text.
@@ -1800,13 +1937,54 @@ Sets the row height preset, default `STANDARD`.
 
 ### `DataGrid<T, P> showToolbar(boolean show);`
 
-Shows or hides the toolbar with the quick filter, columns and Add button, default shown.
+Shows or hides the toolbar with the quick filter, columns, Export and Add button, default shown.
 
 
 ### `DataGrid<T, P> hideFooter(boolean hide);`
 
 Hides the footer with the selection count and paging, default `false`.
 
+
+### `DataGrid<T, P> csvOptions(ExportOptions<T> options);`
+
+Sets the options of the CSV export.
+
+
+### `DataGrid<T, P> excelOptions(ExportOptions<T> options);`
+
+Sets the options of the Excel export.
+
+
+### `DataGrid<T, P> printOptions(ExportOptions<T> options);`
+
+Sets the options of the print export.
+
+
+### `DataGrid<T, P> exportFileName(String name);`
+
+Sets the file name and print title for options without a `fileName`.
+
+- `name`: name without extension; `null` suggests `table` and prints no title
+
+### `void exportDataAsCsv();`
+
+Asks where to save and writes a CSV file in the background; the grid shows the result.
+
+Does nothing while another export is being written.
+- Raises `IllegalArgumentException`: when the options name an unknown column
+
+### `void exportDataAsExcel();`
+
+Asks where to save and writes an `.xlsx` file in the background; the grid shows the result.
+
+Does nothing while another export is being written.
+- Raises `IllegalArgumentException`: when the options name an unknown column
+
+### `void exportDataAsPrint();`
+
+Opens the print dialog and prints the table; returns when it is printed or cancelled.
+
+- Raises `IllegalArgumentException`: when the options name an unknown column
 
 ### `DataGrid<T, P> setCrudEnabled(boolean enabled);`
 
@@ -1845,6 +2023,94 @@ Returns the Swing component to add to a layout.
 ### `public enum DataGridDensity`
 
 Row height preset for `DataGrid`: `COMPACT` (28 px), `STANDARD` (36 px) or `COMFORTABLE` (48 px).
+
+## ExportOptions.java
+
+### `public final class ExportOptions<T>`
+
+Options of one `DataGrid` export, modelled on the export options of MUI X.
+
+The same class serves CSV, Excel and print; an option that a format does not have is ignored.
+Setters return these options for chaining. Set them before passing them to the grid.
+- `<T>`: row type
+
+### `public ExportOptions()`
+
+Creates options with the defaults.
+
+
+### `public ExportOptions<T> fileName(String fileName)`
+
+Sets the suggested file name without extension, or the title of a printout.
+
+The default is `DataGrid.exportFileName`.
+
+### `public ExportOptions<T> allColumns(boolean allColumns)`
+
+Sets whether hidden columns are exported too, default `false`.
+
+Columns with `disableExport` stay out.
+
+### `public ExportOptions<T> fields(String... titles)`
+
+Sets the exact columns and their order, overriding `allColumns` and `disableExport`.
+
+- `titles`: column titles; an unknown one makes the export fail
+
+### `public ExportOptions<T> rowsToExport(ExportRows rows)`
+
+Sets which rows are exported, default `SELECTED_OR_FILTERED`.
+
+
+### `public ExportOptions<T> rowsToExport(Supplier<List<T>> rows)`
+
+Exports the rows of a supplier instead of those of the grid.
+
+- `rows`: called on the event dispatch thread when the export menu opens and when the export starts
+
+### `public ExportOptions<T> includeHeaders(boolean includeHeaders)`
+
+Sets whether a CSV or Excel file starts with the column titles, default `true`.
+
+
+### `public ExportOptions<T> delimiter(char delimiter)`
+
+CSV: sets the character between values, default a comma.
+
+- Raises `IllegalArgumentException`: for a quote or a line break
+
+### `public ExportOptions<T> utf8WithBom(boolean utf8WithBom)`
+
+CSV: sets whether the file starts with a byte order mark, default `false`.
+
+Excel needs it to show Vietnamese text correctly.
+
+### `public ExportOptions<T> escapeFormulas(boolean escapeFormulas)`
+
+CSV: sets whether text that a spreadsheet would run as a formula gets a leading apostrophe, default `true`.
+
+Turn it off only when users cannot enter the exported text.
+
+### `public ExportOptions<T> hideFooter(boolean hideFooter)`
+
+Print: sets whether the page number is left out, default `false`.
+
+
+### `public ExportOptions<T> disableToolbarButton(boolean disableToolbarButton)`
+
+Sets whether this export is left out of the toolbar menu, default `false`.
+
+It can still be started from code.
+
+## ExportRows.java
+
+### `public enum ExportRows`
+
+Rows that a `DataGrid` exports: `SELECTED_OR_FILTERED` (the selected rows, or the filtered rows of every page when nothing is selected), `CURRENT_PAGE`, `FILTERED` or `ALL`.
+
+They are always exported in the sorted order.
+
+## GridExport.java
 
 ## SelectionMode.java
 
@@ -1950,80 +2216,746 @@ Returns the bounds of the drawn preview in `peer()` coordinates, or an empty rec
 Screens can use this to place their own controls, such as a clear button, over the image.
 Call it on the EDT.
 
-## DropMenu.java
+## Alert.java
 
-### `public interface DropMenu<T extends JComponent>`
+### `public interface Alert<T extends JComponent>`
 
-Reusable drop-down / select control.
+Shows a message inside a page without interrupting the user, modelled on the MUI `Alert`.
 
-An optional placeholder item can be shown without ever being returned as a real selection:
-`selected()` returns `null` while it is visible.
+It fills the available width and wraps long text. Setters return this component for chaining.
 - `<T>`: Swing peer type exposed by `peer()`
 
-### `DropMenu<T> setItems(String... items);`
+### `Alert<T> message(String message);`
 
-Replaces every item without calling the `onSelect` handlers; `null` removes all items.
-
-The placeholder becomes selected, or the first item when there is no placeholder.
-
-### `DropMenu<T> select(int index);`
-
-Selects a real item by its zero-based index, not counting the placeholder.
-
-An index out of range clears the selection. Unlike `clearSelection()`, selecting an
-item also calls the `onSelect` handlers.
-
-### `String selected();`
-
-Returns the selected real item, or `null` for placeholder/no selection.
+Sets the message; `null` becomes empty.
 
 
-### `int selectedIndex();`
+### `String message();`
 
-Returns the selected real item index, or `-1` for placeholder/no selection.
-
-
-### `int count();`
-
-Returns number of real items, excluding any placeholder.
+Returns the message, never `null`.
 
 
-### `DropMenu<T> clearSelection();`
+### `Alert<T> title(String title);`
 
-Clears the selection, showing the placeholder if there is one.
-
-
-### `DropMenu<T> setEnabled(boolean enabled);`
-
-Enables or disables the control.
+Sets the bold line above the message; `null` or empty removes it.
 
 
-### `DropMenu<T> setPlaceholder(String text);`
+### `String title();`
 
-Adds a leading hint item that is never returned by `selected()`.
+Returns the title, never `null`.
 
-It becomes selected, so call this before `select(int)`.
 
-### `DropMenu<T> onSelect(Consumer<String> fn);`
+### `Alert<T> severity(AlertSeverity severity);`
 
-Adds a handler called with the selected item; earlier handlers are kept.
+Sets the meaning, which sets the icon and color, default `SUCCESS`.
 
-- Raises `NullPointerException`: when `fn` is `null`
+- Raises `NullPointerException`: when `severity` is `null`
+
+### `AlertSeverity severity();`
+
+Returns the meaning.
+
+
+### `Alert<T> color(AlertSeverity color);`
+
+Uses the color of another severity without changing the icon; `null` follows the severity.
+
+
+### `Alert<T> variant(AlertVariant variant);`
+
+Sets the style, default `STANDARD`.
+
+- Raises `NullPointerException`: when `variant` is `null`
+
+### `AlertVariant variant();`
+
+Returns the style.
+
+
+### `Alert<T> icon(Icon icon);`
+
+Replaces the icon; `null` uses the icon of the severity.
+
+
+### `Alert<T> showIcon(boolean show);`
+
+Shows or hides the icon, default shown.
+
+
+### `Alert<T> action(JComponent action);`
+
+Shows a component, usually a button, at the right side instead of the close button; `null` removes it.
+
+
+### `Alert<T> onClose(Runnable handler);`
+
+Shows a close button that calls `handler`; `null` removes it.
+
+> Note: The alert stays until the handler hides it.
+
+### `Alert<T> closeText(String text);`
+
+Sets the tooltip and accessible name of the close button, default "Close".
+
 
 ### `T peer();`
 
 Returns the Swing component to add to a layout.
 
-## SwingDropMenu.java
+## AlertSeverity.java
 
-### `public class SwingDropMenu implements DropMenu<JComboBox<String>>`
+### `public enum AlertSeverity`
 
-Default `DropMenu` implementation backed by `JComboBox`.
+Meaning of an `Alert`, which sets its icon and color: `SUCCESS`, `INFO`, `WARNING` or `ERROR`.
+
+## AlertVariant.java
+
+### `public enum AlertVariant`
+
+Style of an `Alert`: `STANDARD` has a tinted background, `OUTLINED` a border, `FILLED` a solid background.
+
+## SwingAlert.java
+
+### `public class SwingAlert implements Alert<JComponent>`
+
+Default `Alert` implementation: a custom-painted panel.
+
+Colors are read from the active `Theme` at paint time so runtime theme switching works.
+
+### `public SwingAlert(String message)`
+
+Creates a success alert.
+
+- `message`: text to show; `null` becomes empty
+
+## Dialog.java
+
+### `public interface Dialog`
+
+Panel above the application window that asks for a decision or a short task, modelled on the MUI `Dialog`.
+
+`open()` does not wait for the answer; handle it in the actions. Setters return this component for chaining.
+
+### `Dialog title(String title);`
+
+Sets the title; `null` or empty removes it.
 
 
-### `public SwingDropMenu(String... items)`
+### `String title();`
 
-Creates a drop-down with the given items; the first one is selected.
+Returns the title, never `null`.
+
+
+### `Dialog text(String text);`
+
+Sets the text above the content; `null` or empty removes it.
+
+
+### `String text();`
+
+Returns the text, never `null`.
+
+
+### `Dialog content(JComponent content);`
+
+Sets the component below the text; `null` removes it.
+
+
+### `Dialog actions(Button<?>... actions);`
+
+Sets the buttons at the bottom right, replacing earlier ones.
+
+> Note: They do not close the dialog by themselves; call `close()` in their handler.
+
+### `Dialog dividers(boolean dividers);`
+
+Draws lines above and below the content, default hidden.
+
+
+### `Dialog maxWidth(DialogWidth width);`
+
+Sets the largest width, default `SM`. The dialog is narrower when its content is.
+
+- Raises `NullPointerException`: when `width` is `null`
+
+### `Dialog fullWidth(boolean fullWidth);`
+
+Always uses the largest width, default `false`.
+
+
+### `Dialog fullScreen(boolean fullScreen);`
+
+Fills the whole window, default `false`.
+
+
+### `Dialog modal(boolean modal);`
+
+Blocks and dims the window behind the dialog, default `true`.
+
+
+### `Dialog alert(boolean alert);`
+
+Marks the dialog as an urgent message for assistive technology, default `false`.
+
+
+### `Dialog dismissible(boolean dismissible);`
+
+Lets the user close the dialog with Escape or a click outside it, default `true`.
+
+
+### `Dialog initialFocus(JComponent component);`
+
+Sets the component that gets the focus when the dialog opens; `null` uses the first focusable one.
+
+
+### `Dialog onClose(Consumer<DialogCloseReason> handler);`
+
+Sets the handler called after the user dismissed the dialog; `null` clears it.
+
+It is not called by `close()`.
+
+### `Dialog open();`
+
+Shows the dialog and returns at once; does nothing when it is already open.
+
+- Raises `IllegalStateException`: when the owner is not in a window
+
+### `void close();`
+
+Closes the dialog; does nothing when it is already closed.
+
+
+### `boolean isOpen();`
+
+Returns whether the dialog is open.
+
+## DialogCloseReason.java
+
+### `public enum DialogCloseReason`
+
+How the user dismissed a `Dialog`: with a click outside it or with Escape.
+
+## DialogWidth.java
+
+### `public enum DialogWidth`
+
+Largest width of a `Dialog`: `XS` 444, `SM` 600, `MD` 900, `LG` 1200, `XL` 1536 pixels, or `NONE`.
+
+## SwingDialog.java
+
+### `public class SwingDialog implements Dialog`
+
+Default `Dialog` implementation: an overlay on the layered pane of the owner's window.
+
+It blocks the mouse, focus and shortcuts of that window only; other windows stay usable.
+
+### `public SwingDialog(Component owner)`
+
+Creates a closed, modal dialog.
+
+- `owner`: window, or any component in it, that the dialog covers
+
+### `public static SwingDialog confirm(Component owner, String title, String text, String action, Runnable onConfirm)`
+
+Opens a dialog that asks before something is lost, with "Cancel" focused.
+
+It does not wait for the answer.
+- `owner`: window, or any component in it, that the dialog covers
+- `title`: question, such as "Delete this item?"
+- `text`: consequence, or `null`
+- `action`: text of the red button, such as "Delete"
+- `onConfirm`: called after that button closed the dialog
+- Raises `IllegalStateException`: when the owner is not in a window
+
+## CircularProgress.java
+
+### `public interface CircularProgress extends Progress<CircularProgress>`
+
+Shows work in progress as a circle, modelled on the MUI `CircularProgress`.
+
+Setters return this component for chaining.
+
+### `CircularProgress variant(CircularProgressVariant variant);`
+
+Sets the kind, default `INDETERMINATE`.
+
+- Raises `NullPointerException`: when `variant` is `null`
+
+### `CircularProgressVariant variant();`
+
+Returns the kind.
+
+
+### `CircularProgress size(int size);`
+
+Sets the diameter in pixels, default `40`.
+
+- Raises `IllegalArgumentException`: when not positive
+
+### `CircularProgress thickness(double thickness);`
+
+Sets the width of the line in pixels, default `3.6`.
+
+- Raises `IllegalArgumentException`: when not positive
+
+### `CircularProgress showTrack(boolean show);`
+
+Shows the full circle behind the progress, default hidden.
+
+## CircularProgressVariant.java
+
+### `public enum CircularProgressVariant`
+
+Kind of a `CircularProgress`: `INDETERMINATE` turns, `DETERMINATE` shows the value.
+
+## LinearProgress.java
+
+### `public interface LinearProgress extends Progress<LinearProgress>`
+
+Shows work in progress as a bar that fills the available width, modelled on the MUI `LinearProgress`.
+
+Setters return this component for chaining.
+
+### `LinearProgress variant(LinearProgressVariant variant);`
+
+Sets the kind, default `INDETERMINATE`.
+
+- Raises `NullPointerException`: when `variant` is `null`
+
+### `LinearProgressVariant variant();`
+
+Returns the kind.
+
+
+### `LinearProgress valueBuffer(double value);`
+
+Sets the second value of the `BUFFER` variant, for example the part already downloaded.
+
+It is moved to the nearest bound when outside.
+- Raises `IllegalArgumentException`: when the value is not finite
+
+### `double valueBuffer();`
+
+Returns the second value.
+
+## LinearProgressVariant.java
+
+### `public enum LinearProgressVariant`
+
+Kind of a `LinearProgress`: `INDETERMINATE` moves, `DETERMINATE` shows the value, `BUFFER` also shows a second value, `QUERY` moves in the opposite direction.
+
+## Progress.java
+
+### `public interface Progress<S extends Progress<S>>`
+
+Options shared by `CircularProgress` and `LinearProgress`.
+
+- `<S>`: type returned by the setters for chaining
+
+### `S value(double value);`
+
+Sets the value, moved to the nearest bound when outside; default is the minimum.
+
+It is shown once the variant is one with a value.
+- Raises `IllegalArgumentException`: when the value is not finite
+
+### `double value();`
+
+Returns the value.
+
+
+### `S bounds(double min, double max);`
+
+Sets the lowest and highest value, default `0` and `100`, and moves the value inside.
+
+- Raises `IllegalArgumentException`: when a bound is not finite or `min` is not below `max`
+
+### `double min();`
+
+Returns the lowest value.
+
+
+### `double max();`
+
+Returns the highest value.
+
+
+### `S color(ProgressColor color);`
+
+Sets the color, default `PRIMARY`.
+
+- Raises `NullPointerException`: when `color` is `null`
+
+### `S showLabel(boolean show);`
+
+Shows the value as text, default hidden; an unknown duration has no text.
+
+
+### `S labelFormat(DoubleFunction<String> format);`
+
+Sets the text for a value; `null` shows a whole percentage.
+
+
+### `S accessibleName(String name);`
+
+Sets the name read by assistive technology; `null` or blank uses "Progress".
+
+
+### `JComponent peer();`
+
+Returns the Swing component to add to a layout.
+
+## ProgressColor.java
+
+### `public enum ProgressColor`
+
+Color of a progress indicator: `PRIMARY`, `SECONDARY`, `ERROR`, `INFO`, `SUCCESS` or `WARNING`.
+
+## SwingCircularProgress.java
+
+### `public class SwingCircularProgress extends SwingProgress<CircularProgress> implements CircularProgress`
+
+Default `CircularProgress` implementation.
+
+
+### `public SwingCircularProgress()`
+
+Creates a turning circle.
+
+## SwingLinearProgress.java
+
+### `public class SwingLinearProgress extends SwingProgress<LinearProgress> implements LinearProgress`
+
+Default `LinearProgress` implementation.
+
+
+### `public SwingLinearProgress()`
+
+Creates a moving bar.
+
+## SwingProgress.java
+
+### `abstract class SwingProgress<S extends Progress<S>> implements Progress<S>`
+
+Shared value, animation and accessibility code of the Swing progress indicators.
+
+Colors are read from the active `Theme` at paint time so runtime theme switching works.
+
+## Skeleton.java
+
+### `public interface Skeleton<T extends JComponent>`
+
+Placeholder with the shape of content that is still loading, modelled on the MUI `Skeleton`.
+
+Setters return this component for chaining.
+- `<T>`: Swing peer type exposed by `peer()`
+
+### `Skeleton<T> variant(SkeletonVariant variant);`
+
+Sets the shape, default `TEXT`.
+
+- Raises `NullPointerException`: when `variant` is `null`
+
+### `SkeletonVariant variant();`
+
+Returns the shape.
+
+
+### `Skeleton<T> animation(SkeletonAnimation animation);`
+
+Sets the animation, default `PULSE`.
+
+- Raises `NullPointerException`: when `animation` is `null`
+
+### `SkeletonAnimation animation();`
+
+Returns the animation.
+
+
+### `Skeleton<T> width(int width);`
+
+Sets a fixed width; without one the skeleton fills the available width.
+
+- Raises `IllegalArgumentException`: when negative
+
+### `Skeleton<T> height(int height);`
+
+Sets a fixed height; without one it is the height of a line of text.
+
+- Raises `IllegalArgumentException`: when negative
+
+### `Skeleton<T> sizeOf(JComponent component);`
+
+Uses the preferred size of a component, which is neither shown nor moved.
+
+`width` and `height` take precedence; `null` stops following the component.
+
+### `Skeleton<T> font(Font font);`
+
+Sets the font whose line height is used, default the standard font.
+
+- Raises `NullPointerException`: when `font` is `null`
+
+### `T peer();`
+
+Returns the Swing component to add to a layout.
+
+## SkeletonAnimation.java
+
+### `public enum SkeletonAnimation`
+
+Animation of a `Skeleton`: `PULSE` fades, `WAVE` moves a highlight across it, `NONE` is still.
+
+## SkeletonVariant.java
+
+### `public enum SkeletonVariant`
+
+Shape of a `Skeleton`: a line of `TEXT`, `CIRCULAR`, `RECTANGULAR` or `ROUNDED`.
+
+## SwingSkeleton.java
+
+### `public class SwingSkeleton implements Skeleton<JComponent>`
+
+Default `Skeleton` implementation: a custom-painted component.
+
+Colors are read from the active `Theme` at paint time so runtime theme switching works.
+
+### `public SwingSkeleton()`
+
+Creates a pulsing line of text.
+
+
+### `public SwingSkeleton(SkeletonVariant variant)`
+
+Creates a pulsing skeleton.
+
+- Raises `NullPointerException`: when `variant` is `null`
+
+## WrappedText.java
+
+### `public final class WrappedText extends JComponent`
+
+Plain text that wraps to its width; used by the feedback components.
+
+A `JTextArea` cannot be measured at another width without starting a new layout.
+
+### `public WrappedText(Font font, Supplier<Color> color)`
+
+Creates an empty text.
+
+- `color`: read every time the text is painted, so it follows the theme
+
+### `public void text(String text)`
+
+Sets the text; `\n` starts a new line and `null` becomes empty.
+
+
+### `public String text()`
+
+Returns the text, never `null`.
+
+
+### `public int heightFor(int width)`
+
+Returns the height that shows every line at a width; an empty text needs none.
+
+
+### `public int naturalWidth()`
+
+Returns the width of the longest line without wrapping, at most 600 pixels.
+
+## FormDialog.java
+
+### `public final class FormDialog<T>`
+
+Small modal form builder.
+
+Field rows are added with a label and a component (usually a `TextField` or `Select`); the
+dialog handles layout, validation messages, and OK/Cancel.
+- `<T>`: value produced when the user confirms
+
+### `public static <T> FormDialog<T> create(Window owner, String title)`
+
+Creates an empty form dialog.
+
+- `owner`: window the dialog blocks and centers on
+- `title`: dialog title
+
+### `public FormDialog<T> addText(TextField<? extends JComponent> input)`
+
+Adds a full-width `TextField`, which already carries its own label.
+
+
+### `public FormDialog<T> addDrop(String label, Select<? extends JComponent> input)`
+
+Adds a labelled drop-down row.
+
+
+### `public FormDialog<T> addField(String label, JComponent input)`
+
+Adds a labelled row with any component.
+
+
+### `public FormDialog<T> validate(Supplier<String> validator)`
+
+Sets the check that runs when the user presses OK.
+
+- `validator`: returns an error message, or `null`/blank when the form is valid
+
+### `public FormDialog<T> result(Supplier<Optional<T>> resultSupplier)`
+
+Builds the result when the user confirms; empty keeps the dialog open.
+
+
+### `public Optional<T> show()`
+
+Shows the dialog and blocks until it closes.
+
+- Returns: the confirmed value, or empty when the user cancelled
+
+## IconColor.java
+
+### `public enum IconColor`
+
+Palette role of an icon, mirroring MUI's `color` prop.
+
+- `INHERIT`: foreground color of the component that paints the icon.
+- `PRIMARY`: theme accent.
+- `SECONDARY`: muted text.
+- `ACTION`: normal text.
+- `ERROR`: theme danger.
+- `DISABLED`: border color.
+
+## IconSize.java
+
+### `public enum IconSize`
+
+Standard icon sizes, mirroring MUI's `fontSize` prop: `SMALL` (20 px), `MEDIUM` (24 px) and `LARGE` (35 px).
+
+
+### `public int pixels()`
+
+Returns the icon width and height in pixels.
+
+## MaterialIcon.java
+
+### `public enum MaterialIcon`
+
+Curated set of filled Material SVG icons (24x24 paths from `@mui/icons-material`).
+
+Call `create()` for a fresh icon or pass the same path to `new SvgIcon(path)`.
+
+### `public String path()`
+
+Returns the SVG path data.
+
+
+### `public SvgIcon create()`
+
+Creates a new icon component from this path.
+
+## SvgIcon.java
+
+### `public class SvgIcon extends JComponent implements javax.swing.Icon`
+
+Material-style scalable icon.
+
+Implements `javax.swing.Icon` so it can be passed to Button/Checkbox/SideBar and also
+extends `JComponent` so it can be added directly to layouts. The path is authored for a
+24x24 viewport and painted from the active `Theme` at paint time.
+
+### `public static final int VIEWPORT = 24;`
+
+Width and height of the coordinate system that path data is drawn for.
+
+
+### `public SvgIcon()`
+
+Creates an empty icon; set its shape with `path`.
+
+
+### `public SvgIcon(String pathData)`
+
+Creates an icon from SVG path data.
+
+
+### `public SvgIcon(MaterialIcon icon)`
+
+Creates an icon from the built-in Material set.
+
+- Raises `NullPointerException`: when `icon` is `null`
+
+### `public final SvgIcon path(String pathData)`
+
+Replaces the shape; `null` clears it.
+
+- `pathData`: content of an SVG `d` attribute for a 24x24 viewport
+
+### `public String pathData()`
+
+Returns the SVG path data.
+
+
+### `public SvgIcon color(IconColor color)`
+
+Sets the palette role, default `INHERIT`.
+
+- Raises `NullPointerException`: when `color` is `null`
+
+### `public IconColor color()`
+
+Returns the palette role.
+
+
+### `public SvgIcon htmlColor(Color htmlColor)`
+
+Sets an explicit color that wins over `color()`; `null` returns to the palette role.
+
+
+### `public Color htmlColor()`
+
+Returns the explicit color, or `null` when the palette role is used.
+
+
+### `public SvgIcon fontSize(IconSize size)`
+
+Sets a standard icon size, default `MEDIUM`.
+
+- Raises `NullPointerException`: when `size` is `null`
+
+### `public SvgIcon fontSize(int pixels)`
+
+Sets the icon width and height in pixels.
+
+- Raises `IllegalArgumentException`: when not positive
+
+### `public int fontSize()`
+
+Returns the icon width and height in pixels.
+
+
+### `public SvgIcon titleAccess(String title)`
+
+Marks a semantic icon; also used as tooltip and accessible name.
+
+
+### `public String titleAccess()`
+
+Returns the accessible title; empty for a decorative icon.
+
+
+### `public SvgIcon peer()`
+
+Returns this icon, which is itself a Swing component.
+
+## SvgPath.java
+
+### `final class SvgPath`
+
+Minimal SVG path-data parser for the 24x24 Material icon viewport.
+
+Supports M/L/H/V/C/S/Q/T/A/Z in absolute and relative form, including implicit repeated
+arguments.
 
 ## CodecSupport.java
 
@@ -2347,6 +3279,40 @@ Returns the header of the invalid column, if known.
 
 Returns the validation message; empty for a valid row.
 
+## TabularWriter.java
+
+### `public final class TabularWriter`
+
+Writes a table of cells to a `.csv` or `.xlsx` file.
+
+A failure leaves an existing file unchanged. Call `write` off the event dispatch thread.
+
+### `public TabularWriter()`
+
+Creates a writer with a comma as the CSV delimiter and no byte order mark.
+
+
+### `public TabularWriter delimiter(char delimiter)`
+
+Sets the character between CSV values; it has no effect on `.xlsx` files.
+
+
+### `public TabularWriter utf8WithBom(boolean utf8WithBom)`
+
+Sets whether a CSV file starts with a byte order mark, by which Excel recognizes UTF-8.
+
+
+### `public void write(Path path, List<String> headers, List<? extends List<?>> rows) throws IOException`
+
+Writes the file, replacing an existing one.
+
+- `path`: target whose extension selects the format
+- `headers`: column titles, or an empty list for a file without them
+- `rows`: cells of each row. A `Number` becomes a numeric cell in `.xlsx` unless Excel would
+round it; everything else is written as text, and `null` as an empty cell
+- Raises `TabularException`: when the extension is unknown or the content does not fit the format
+- Raises `IOException`: when the file cannot be written, for example because Excel has it open
+
 ## XlsxTabularCodec.java
 
 ### `final class XlsxTabularCodec implements TabularCodec`
@@ -2357,259 +3323,385 @@ Strings, booleans, plain numbers, and dates are supported. Dates are reported as
 `yyyy-MM-dd` when the time is midnight, otherwise as ISO local date-time; numbers use plain
 decimal form. Formula and error cells are reported as row/column errors, never evaluated.
 
-## FormDialog.java
+## Align.java
 
-### `public final class FormDialog<T>`
+### `public enum Align`
 
-Small modal form builder.
+Position of a component in the space across its row or column.
 
-Field rows are added with a label and a component (usually a `TextField` or `DropMenu`); the
-dialog handles layout, validation messages, and OK/Cancel.
-- `<T>`: value produced when the user confirms
+`STRETCH` fills that space, but never makes a component larger than its maximum size.
 
-### `public static <T> FormDialog<T> create(Window owner, String title)`
+## Box.java
 
-Creates an empty form dialog.
+### `public interface Box<T extends JComponent>`
 
-- `owner`: window the dialog blocks and centers on
-- `title`: dialog title
+Surrounds one component with padding, a background and a border, modelled on the MUI `Box`.
 
-### `public FormDialog<T> addText(TextField<? extends JComponent> input)`
+It is transparent by default and as large as its content allows. Setters return this component for chaining.
+- `<T>`: Swing peer type exposed by `peer()`
 
-Adds a full-width `TextField`, which already carries its own label.
+### `Box<T> content(JComponent content);`
 
+Replaces the component inside; `null` removes it.
 
-### `public FormDialog<T> addDrop(String label, DropMenu<? extends JComponent> input)`
 
-Adds a labelled drop-down row.
+### `JComponent content();`
 
+Returns the component inside, or `null`.
 
-### `public FormDialog<T> addField(String label, JComponent input)`
 
-Adds a labelled row with any component.
+### `Box<T> padding(int pixels);`
 
+Sets the space around the content in pixels, default 0.
 
-### `public FormDialog<T> validate(Supplier<String> validator)`
+- Raises `IllegalArgumentException`: when `pixels` is negative
 
-Sets the check that runs when the user presses OK.
+### `Box<T> padding(int vertical, int horizontal);`
 
-- `validator`: returns an error message, or `null`/blank when the form is valid
+Sets the space above and below, and the space left and right of the content in pixels.
 
-### `public FormDialog<T> result(Supplier<Optional<T>> resultSupplier)`
+- Raises `IllegalArgumentException`: when a value is negative
 
-Builds the result when the user confirms; empty keeps the dialog open.
+### `Box<T> color(BoxColor color);`
 
-
-### `public Optional<T> show()`
-
-Shows the dialog and blocks until it closes.
-
-- Returns: the confirmed value, or empty when the user cancelled
-
-## IconColor.java
-
-### `public enum IconColor`
-
-Palette role of an icon, mirroring MUI's `color` prop.
-
-- `INHERIT`: foreground color of the component that paints the icon.
-- `PRIMARY`: theme accent.
-- `SECONDARY`: muted text.
-- `ACTION`: normal text.
-- `ERROR`: theme danger.
-- `DISABLED`: border color.
-
-## IconSize.java
-
-### `public enum IconSize`
-
-Standard icon sizes, mirroring MUI's `fontSize` prop: `SMALL` (20 px), `MEDIUM` (24 px) and `LARGE` (35 px).
-
-
-### `public int pixels()`
-
-Returns the icon width and height in pixels.
-
-## MaterialIcon.java
-
-### `public enum MaterialIcon`
-
-Curated set of filled Material SVG icons (24x24 paths from `@mui/icons-material`).
-
-Call `create()` for a fresh icon or pass the same path to `new SvgIcon(path)`.
-
-### `public String path()`
-
-Returns the SVG path data.
-
-
-### `public SvgIcon create()`
-
-Creates a new icon component from this path.
-
-## SvgIcon.java
-
-### `public class SvgIcon extends JComponent implements javax.swing.Icon`
-
-Material-style scalable icon.
-
-Implements `javax.swing.Icon` so it can be passed to Button/Checkbox/SideBar and also
-extends `JComponent` so it can be added directly to layouts. The path is authored for a
-24x24 viewport and painted from the active `Theme` at paint time.
-
-### `public static final int VIEWPORT = 24;`
-
-Width and height of the coordinate system that path data is drawn for.
-
-
-### `public SvgIcon()`
-
-Creates an empty icon; set its shape with `path`.
-
-
-### `public SvgIcon(String pathData)`
-
-Creates an icon from SVG path data.
-
-
-### `public SvgIcon(MaterialIcon icon)`
-
-Creates an icon from the built-in Material set.
-
-- Raises `NullPointerException`: when `icon` is `null`
-
-### `public final SvgIcon path(String pathData)`
-
-Replaces the shape; `null` clears it.
-
-- `pathData`: content of an SVG `d` attribute for a 24x24 viewport
-
-### `public String pathData()`
-
-Returns the SVG path data.
-
-
-### `public SvgIcon color(IconColor color)`
-
-Sets the palette role, default `INHERIT`.
+Sets the background, default `TRANSPARENT`.
 
 - Raises `NullPointerException`: when `color` is `null`
 
-### `public IconColor color()`
+### `BoxColor color();`
 
-Returns the palette role.
-
-
-### `public SvgIcon htmlColor(Color htmlColor)`
-
-Sets an explicit color that wins over `color()`; `null` returns to the palette role.
+Returns the background.
 
 
-### `public Color htmlColor()`
+### `Box<T> border(boolean border);`
 
-Returns the explicit color, or `null` when the palette role is used.
-
-
-### `public SvgIcon fontSize(IconSize size)`
-
-Sets a standard icon size, default `MEDIUM`.
-
-- Raises `NullPointerException`: when `size` is `null`
-
-### `public SvgIcon fontSize(int pixels)`
-
-Sets the icon width and height in pixels.
-
-- Raises `IllegalArgumentException`: when not positive
-
-### `public int fontSize()`
-
-Returns the icon width and height in pixels.
+Shows a thin border outside the padding, default `false`.
 
 
-### `public SvgIcon titleAccess(String title)`
+### `boolean border();`
 
-Marks a semantic icon; also used as tooltip and accessible name.
-
-
-### `public String titleAccess()`
-
-Returns the accessible title; empty for a decorative icon.
+Returns whether the border is shown.
 
 
-### `public SvgIcon peer()`
+### `Box<T> rounded(int radius);`
 
-Returns this icon, which is itself a Swing component.
+Sets the corner radius in pixels, default 0.
 
-## SvgPath.java
+> Note: The content is not clipped, so keep some padding when it paints its own background.
+- Raises `IllegalArgumentException`: when `radius` is negative
 
-### `final class SvgPath`
+### `int rounded();`
 
-Minimal SVG path-data parser for the 24x24 Material icon viewport.
-
-Supports M/L/H/V/C/S/Q/T/A/Z in absolute and relative form, including implicit repeated
-arguments.
-
-## MenuList.java
-
-### `public interface MenuList<T extends JComponent>`
-
-Button trigger with a hierarchical popup menu.
-
-- `<T>`: Swing peer type exposed by `peer()`
-
-### `MenuList<T> add(String path, Runnable action);`
-
-Adds an enabled item; missing parent menus are created.
-
-- `path`: slash-separated path, for example `File/New`
-- `action`: runs on click; `null` does nothing
-- Raises `IllegalArgumentException`: when the path is blank
-
-### `MenuList<T> add(String path, Runnable action, boolean enabled);`
-
-Adds an item that may start disabled.
-
-- `path`: slash-separated path, for example `File/New`
-- `action`: runs on click; `null` does nothing
-- `enabled`: whether the item can be clicked
-- Raises `IllegalArgumentException`: when the path is blank
-
-### `MenuList<T> addSeparator();`
-
-Adds a separator line to the top-level menu.
-
-
-### `MenuList<T> remove(String path);`
-
-Removes the item or submenu at the given path.
-
-Missing paths are ignored.
-
-### `MenuList<T> setEnabled(boolean enabled);`
-
-Enables or disables the trigger button.
-
-
-### `MenuList<T> clear();`
-
-Removes every item.
+Returns the corner radius in pixels.
 
 
 ### `T peer();`
 
-Returns the trigger button to add to a layout.
+Returns the Swing component to add to a layout.
 
-## SwingMenuList.java
+## BoxColor.java
 
-### `public class SwingMenuList implements MenuList<JButton>`
+### `public enum BoxColor`
 
-Default `MenuList` implementation: a button that opens a `JPopupMenu`.
+Background of a `Box`, taken from the active theme.
+
+## Breakpoint.java
+
+### `public enum Breakpoint`
+
+Grid width from which a size applies: `XS` 0, `SM` 600, `MD` 900, `LG` 1200, `XL` 1536 pixels.
+
+## Container.java
+
+### `public interface Container<T extends JComponent>`
+
+Centers the content of a page and limits its width, modelled on the MUI `Container`.
+
+Setters return this component for chaining.
+- `<T>`: Swing peer type exposed by `peer()`
+
+### `Container<T> content(JComponent content);`
+
+Replaces the component inside; `null` removes it.
 
 
-### `public SwingMenuList(String label)`
+### `JComponent content();`
 
-Creates a trigger button with an empty menu.
+Returns the component inside, or `null`.
+
+
+### `Container<T> maxWidth(ContainerWidth width);`
+
+Sets the largest width, side padding included, default `LG`.
+
+- Raises `NullPointerException`: when `width` is `null`
+
+### `ContainerWidth maxWidth();`
+
+Returns the largest width.
+
+
+### `Container<T> gutters(boolean gutters);`
+
+Keeps 24 pixels free at each side, or 16 when narrower than 600 pixels; default `true`.
+
+
+### `boolean gutters();`
+
+Returns whether the sides are kept free.
+
+
+### `T peer();`
+
+Returns the Swing component to add to a layout.
+
+## ContainerWidth.java
+
+### `public enum ContainerWidth`
+
+Largest width of a `Container`: `XS` 444, `SM` 600, `MD` 900, `LG` 1200, `XL` 1536 pixels, or `NONE`.
+
+## Grid.java
+
+### `public interface Grid<T extends JComponent>`
+
+Places components in columns that line up across rows, modelled on the MUI `Grid`.
+
+An item that does not fit in the current row starts the next one. Items are always as wide as their columns,
+even beyond their maximum size. Setters return this component for chaining.
+- `<T>`: Swing peer type exposed by `peer()`
+
+### `Grid<T> add(JComponent child);`
+
+Adds a component that shares the free columns of its row.
+
+- Raises `NullPointerException`: when `child` is `null`
+
+### `Grid<T> add(JComponent child, int span);`
+
+Adds a component that spans a number of columns; more than the grid has means a full row.
+
+- Raises `IllegalArgumentException`: when `span` is below 1
+- Raises `NullPointerException`: when `child` is `null`
+
+### `Grid<T> add(JComponent child, GridSize size);`
+
+Adds a component with a size that can change with the width of the grid.
+
+- Raises `NullPointerException`: when an argument is `null`
+
+### `Grid<T> columns(int columns);`
+
+Sets the number of columns, default 12.
+
+- Raises `IllegalArgumentException`: when `columns` is below 1
+
+### `int columns();`
+
+Returns the number of columns.
+
+
+### `Grid<T> gap(int pixels);`
+
+Sets the space between rows and between columns in pixels, default 0.
+
+- Raises `IllegalArgumentException`: when `pixels` is negative
+
+### `Grid<T> gap(int rows, int columns);`
+
+Sets the space between rows and the space between columns in pixels.
+
+- Raises `IllegalArgumentException`: when a value is negative
+
+### `int rowGap();`
+
+Returns the space between rows in pixels.
+
+
+### `int columnGap();`
+
+Returns the space between columns in pixels.
+
+
+### `Grid<T> align(Align align);`
+
+Sets the vertical position of items in their row, default `STRETCH`.
+
+- Raises `NullPointerException`: when `align` is `null`
+
+### `Align align();`
+
+Returns the vertical position of items in their row.
+
+
+### `T peer();`
+
+Returns the Swing component to add to a layout. Remove items from it as from any panel.
+
+## GridSize.java
+
+### `public final class GridSize`
+
+Width of an item in a `Grid`, which can change with the width of the grid.
+
+Instances do not change; `from` returns a new one.
+
+### `public static GridSize of(int span)`
+
+Spans a number of columns; more than the grid has means a full row.
+
+- Raises `IllegalArgumentException`: when `span` is below 1
+
+### `public static GridSize grow()`
+
+Shares the free columns of the row equally with the other growing items.
+
+
+### `public static GridSize auto()`
+
+Keeps the natural width of the component.
+
+
+### `public GridSize from(Breakpoint breakpoint, int span)`
+
+Returns this size with another span from a grid width upwards.
+
+- Raises `IllegalArgumentException`: when `span` is below 1
+- Raises `NullPointerException`: when `breakpoint` is `null`
+
+### `public GridSize from(Breakpoint breakpoint, GridSize size)`
+
+Returns this size with another one from a grid width upwards, such as `GridSize.auto()`.
+
+- Raises `NullPointerException`: when an argument is `null`
+
+## Justify.java
+
+### `public enum Justify`
+
+Where a `Stack` puts its children when space remains.
+
+## LayoutPanel.java
+
+## SingleChildPanel.java
+
+## Stack.java
+
+### `public interface Stack<T extends JComponent>`
+
+Places components below or beside each other with even gaps, modelled on the MUI `Stack`.
+
+Children keep their natural size along the stack and are stretched across it, up to their maximum size.
+Setters return this component for chaining.
+- `<T>`: Swing peer type exposed by `peer()`
+
+### `Stack<T> add(JComponent... children);`
+
+Adds components at the end.
+
+- Raises `NullPointerException`: when a child is `null`
+
+### `Stack<T> grow(JComponent child);`
+
+Adds a component that takes the remaining space, shared equally with other such components.
+
+It may become larger than its maximum size.
+- Raises `NullPointerException`: when `child` is `null`
+
+### `Stack<T> gap(int pixels);`
+
+Sets the space between visible children in pixels, default 0.
+
+- Raises `IllegalArgumentException`: when `pixels` is negative
+
+### `int gap();`
+
+Returns the space between children in pixels.
+
+
+### `Stack<T> align(Align align);`
+
+Sets the position across the stack, default `STRETCH`.
+
+- Raises `NullPointerException`: when `align` is `null`
+
+### `Align align();`
+
+Returns the position across the stack.
+
+
+### `Stack<T> justify(Justify justify);`
+
+Sets where the children go when space remains and none of them grows, default `START`.
+
+- Raises `NullPointerException`: when `justify` is `null`
+
+### `Justify justify();`
+
+Returns where the children go when space remains.
+
+
+### `Stack<T> dividers(boolean dividers);`
+
+Shows a thin line in the middle between visible children, default `false`.
+
+
+### `boolean dividers();`
+
+Returns whether lines are shown between children.
+
+
+### `T peer();`
+
+Returns the Swing component to add to a layout. Remove children from it as from any panel.
+
+## SwingBox.java
+
+### `public final class SwingBox implements Box<JPanel>`
+
+Swing implementation of `Box`.
+
+
+### `public SwingBox(JComponent content)`
+
+Creates a transparent box without padding.
+
+- `content`: component inside, or `null`
+
+## SwingContainer.java
+
+### `public final class SwingContainer implements Container<JPanel>`
+
+Swing implementation of `Container`.
+
+
+### `public SwingContainer(JComponent content)`
+
+Creates a container at most 1200 pixels wide.
+
+- `content`: component inside, or `null`
+
+## SwingGrid.java
+
+### `public final class SwingGrid implements Grid<JPanel>`
+
+Swing implementation of `Grid`.
+
+## SwingStack.java
+
+### `public final class SwingStack implements Stack<JPanel>`
+
+Swing implementation of `Stack`.
+
+
+### `public static SwingStack column()`
+
+Creates an empty stack that places its children below each other.
+
+
+### `public static SwingStack row()`
+
+Creates an empty stack that places its children beside each other.
 
 ## Pagination.java
 

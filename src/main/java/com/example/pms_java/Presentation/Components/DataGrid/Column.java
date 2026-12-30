@@ -22,6 +22,7 @@ public final class Column<T, V> {
     private int preferredWidth = 120;
     private boolean sortable = true;
     private boolean hideable = true;
+    private boolean disableExport = false;
 
     /**
      * @brief Creates a column.
@@ -108,6 +109,14 @@ public final class Column<T, V> {
     }
 
     /**
+     * @brief Sets whether this column is left out of exports, default `false`.
+     */
+    public Column<T, V> disableExport(boolean disableExport) {
+        this.disableExport = disableExport;
+        return this;
+    }
+
+    /**
      * @brief Returns the header text.
      */
     public String title() {
@@ -181,6 +190,10 @@ public final class Column<T, V> {
 
     boolean isSortable() {
         return sortable;
+    }
+
+    boolean isExportDisabled() {
+        return disableExport;
     }
 
     boolean isHideable() {

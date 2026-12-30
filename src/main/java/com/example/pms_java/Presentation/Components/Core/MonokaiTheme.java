@@ -19,6 +19,9 @@ public final class MonokaiTheme {
             new Color(0x75715e),
             new Color(0xa6e22e),
             new Color(0xf92672),
+            new Color(0x7fbf3f),
+            new Color(0x66d9ef),
+            new Color(0xfd971f),
             new Color(0x1e1f1c),
             new Color(0x2e2f2a));
 

@@ -1,6 +1,7 @@
 package com.example.pms_java.Presentation.Components.Core;
 
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import javax.swing.SwingUtilities;
 
 /**
@@ -8,6 +9,7 @@ import javax.swing.SwingUtilities;
  */
 public final class ThemeManager {
     private static volatile ThemePalette current = AntTheme.PALETTE;
+    private static final List<Runnable> listeners = new CopyOnWriteArrayList<>();
 
     private ThemeManager() {
     }
@@ -42,6 +44,7 @@ public final class ThemeManager {
         runOnEdt(() -> {
             Theme.install();
             Theme.refreshAll();
+            notifyListeners();
         });
         return current;
     }
@@ -54,7 +57,30 @@ public final class ThemeManager {
         runOnEdt(() -> {
             Theme.install();
             Theme.refreshAll();
+            notifyListeners();
         });
+    }
+
+    /**
+     * @brief Registers a listener invoked on the EDT after the active theme changes.
+     */
+    public static void addListener(Runnable listener) {
+        if (listener != null) {
+            listeners.add(listener);
+        }
+    }
+
+    /**
+     * @brief Removes a previously registered theme change listener.
+     */
+    public static void removeListener(Runnable listener) {
+        listeners.remove(listener);
+    }
+
+    private static void notifyListeners() {
+        for (Runnable listener : listeners) {
+            listener.run();
+        }
     }
 
     private static void runOnEdt(Runnable action) {

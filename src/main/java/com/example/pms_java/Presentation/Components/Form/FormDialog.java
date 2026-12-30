@@ -1,7 +1,7 @@
 package com.example.pms_java.Presentation.Components.Form;
 
 import com.example.pms_java.Presentation.Components.Core.Theme;
-import com.example.pms_java.Presentation.Components.DropMenu.DropMenu;
+import com.example.pms_java.Presentation.Components.Select.Select;
 import com.example.pms_java.Presentation.Components.TextField.TextField;
 
 import javax.swing.AbstractAction;
@@ -30,7 +30,7 @@ import java.util.function.Supplier;
 
 /**
  * @brief Small modal form builder.
- * Field rows are added with a label and a component (usually a `TextField` or `DropMenu`); the
+ * Field rows are added with a label and a component (usually a `TextField` or `Select`); the
  * dialog handles layout, validation messages, and OK/Cancel.
  * @param <T> value produced when the user confirms
  */
@@ -78,7 +78,7 @@ public final class FormDialog<T> {
     /**
      * @brief Adds a labelled drop-down row.
      */
-    public FormDialog<T> addDrop(String label, DropMenu<? extends JComponent> input) {
+    public FormDialog<T> addDrop(String label, Select<? extends JComponent> input) {
         return addField(label, input.peer());
     }
 

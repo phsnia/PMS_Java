@@ -67,3 +67,14 @@ The CRUD component SHALL accept an optional data source cache. When a cache is p
 #### Scenario: Mutation invalidates cache
 - **WHEN** a note is created, edited, or deleted
 - **THEN** the `/notes` cache entry is invalidated and the next list load calls the data source
+
+### Requirement: List export
+The list view SHALL offer the export of the data grid without further configuration. The export SHALL contain the configured columns without the row actions, and the suggested file name SHALL be the last segment of `rootPath`. Application code SHALL be able to change the export options of the list or remove the export.
+
+#### Scenario: Export notes
+- **WHEN** the user exports the list of a CRUD with `rootPath` `/notes` and the columns "Title" and "Status" as CSV
+- **THEN** the suggested name is `notes.csv` and the file contains exactly the columns "Title" and "Status"
+
+#### Scenario: Export removed
+- **WHEN** application code removes every export entry of the list
+- **THEN** the list view has no export button

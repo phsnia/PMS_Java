@@ -1,25 +1,29 @@
 package com.example.pms_java.Presentation.Components.Core;
 
-import com.example.pms_java.Presentation.Components.DropMenu.SwingDropMenu;
+import com.example.pms_java.Presentation.Components.Select.SelectSize;
+import com.example.pms_java.Presentation.Components.Select.SwingSelect;
 
-import javax.swing.JComboBox;
+import javax.swing.JButton;
 import java.util.List;
 
 /**
  * @brief Drop-down that lists every built-in theme and applies the selected one at runtime.
  */
 public class ThemeSelector {
-    private final SwingDropMenu menu;
+    private final SwingSelect menu;
     private boolean syncing;
 
     /**
      * @brief Creates a selector with the active theme preselected.
      */
     public ThemeSelector() {
-        List<ThemePalette> themes = ThemeRegistry.all();
-        menu = new SwingDropMenu(themes.stream().map(ThemePalette::displayName).toArray(String[]::new));
+        menu = new SwingSelect().size(SelectSize.SMALL).autoWidth(true);
+        for (ThemePalette theme : ThemeRegistry.all()) {
+            menu.option(theme.id(), theme.displayName());
+        }
         selectCurrent();
-        menu.onSelect(this::applySelection);
+        menu.onChange(this::applySelection);
+        ThemeManager.addListener(this::selectCurrent);
     }
 
     /**
@@ -43,25 +47,27 @@ public class ThemeSelector {
     /**
      * @brief Returns the Swing component to add to a layout.
      */
-    public JComboBox<String> peer() {
+    public JButton peer() {
         return menu.peer();
+    }
+
+    int optionCount() {
+        return menu.optionCount();
     }
 
     private void selectCurrent() {
         syncing = true;
         try {
-            int index = ThemeRegistry.all().indexOf(ThemeManager.current());
-            menu.select(index);
+            menu.value(ThemeManager.current().id());
         } finally {
             syncing = false;
         }
     }
 
-    private void applySelection(String displayName) {
-        if (syncing) {
+    private void applySelection(List<String> values) {
+        if (syncing || values.isEmpty()) {
             return;
         }
-        ThemeRegistry.findByName(displayName)
-                .ifPresent(theme -> ThemeManager.setTheme(theme.id()));
+        ThemeManager.setTheme(values.get(0));
     }
 }

@@ -13,6 +13,9 @@ import java.awt.Color;
  * @param mutedText secondary text
  * @param accent accent and primary actions
  * @param danger errors and destructive actions
+ * @param success completed work
+ * @param info neutral information
+ * @param warning something that needs attention
  * @param tableHeader table header background
  * @param tableAlternate alternate table row background
  * @raise IllegalArgumentException when a text is blank or a color is `null`
@@ -27,6 +30,9 @@ public record ThemePalette(
         Color mutedText,
         Color accent,
         Color danger,
+        Color success,
+        Color info,
+        Color warning,
         Color tableHeader,
         Color tableAlternate) {
 
@@ -44,6 +50,9 @@ public record ThemePalette(
         requireColor(mutedText, "mutedText");
         requireColor(accent, "accent");
         requireColor(danger, "danger");
+        requireColor(success, "success");
+        requireColor(info, "info");
+        requireColor(warning, "warning");
         requireColor(tableHeader, "tableHeader");
         requireColor(tableAlternate, "tableAlternate");
     }
@@ -53,7 +62,8 @@ public record ThemePalette(
      */
     public Color[] colors() {
         return new Color[] {
-                background, surface, border, text, mutedText, accent, danger, tableHeader, tableAlternate
+                background, surface, border, text, mutedText, accent, danger,
+                success, info, warning, tableHeader, tableAlternate
         };
     }
 

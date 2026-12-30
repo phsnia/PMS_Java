@@ -19,6 +19,9 @@ public final class AntTheme {
             new Color(110, 115, 125),
             new Color(37, 99, 235),
             new Color(200, 40, 40),
+            new Color(0x15803d),
+            new Color(0x0277bd),
+            new Color(0xb45309),
             new Color(241, 243, 246),
             new Color(249, 250, 251));
 

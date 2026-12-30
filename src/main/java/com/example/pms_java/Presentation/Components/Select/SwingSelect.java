@@ -1,5 +1,6 @@
 package com.example.pms_java.Presentation.Components.Select;
 
+import com.example.pms_java.Presentation.Components.Core.PlainMenuItem;
 import com.example.pms_java.Presentation.Components.Core.Theme;
 
 import javax.swing.BorderFactory;
@@ -7,6 +8,7 @@ import javax.swing.JButton;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
+import javax.swing.SwingUtilities;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 import java.awt.BasicStroke;
@@ -20,6 +22,14 @@ import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
 import java.awt.RenderingHints;
 import java.awt.Shape;
+import java.awt.Window;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.event.ComponentListener;
+import java.awt.event.HierarchyBoundsAdapter;
+import java.awt.event.HierarchyBoundsListener;
+import java.awt.event.HierarchyEvent;
+import java.awt.event.HierarchyListener;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -54,6 +64,42 @@ public class SwingSelect implements Select<JButton> {
     private Runnable openHandler;
     private Runnable closeHandler;
     private Consumer<List<String>> changeHandler;
+    private Window trackedWindow;
+    private boolean geometryListenersAttached;
+
+    private final ComponentListener geometryListener = new ComponentAdapter() {
+        @Override
+        public void componentResized(ComponentEvent e) {
+            close();
+        }
+
+        @Override
+        public void componentMoved(ComponentEvent e) {
+            close();
+        }
+
+        @Override
+        public void componentHidden(ComponentEvent e) {
+            close();
+        }
+    };
+    private final HierarchyBoundsListener hierarchyBoundsListener = new HierarchyBoundsAdapter() {
+        @Override
+        public void ancestorMoved(HierarchyEvent e) {
+            close();
+        }
+
+        @Override
+        public void ancestorResized(HierarchyEvent e) {
+            close();
+        }
+    };
+    private final HierarchyListener hierarchyListener = e -> {
+        if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
+                && !e.getComponent().isShowing()) {
+            close();
+        }
+    };
 
     /**
      * @brief Creates a select without options.
@@ -416,10 +462,16 @@ public class SwingSelect implements Select<JButton> {
             return;
         }
         rebuildPopup();
+        int anchorWidth = toggle.getWidth();
+        if (anchorWidth > 0) {
+            Dimension pref = popup.getPreferredSize();
+            popup.setPreferredSize(new Dimension(Math.max(pref.width, anchorWidth), pref.height));
+        }
         setOpenState(true);
         if (toggle.isShowing() && !GraphicsEnvironment.isHeadless()) {
             popup.show(toggle, 0, toggle.getHeight());
         }
+        attachGeometryListeners();
     }
 
     private void close() {
@@ -429,11 +481,42 @@ public class SwingSelect implements Select<JButton> {
         }
     }
 
+    private void attachGeometryListeners() {
+        if (geometryListenersAttached) {
+            return;
+        }
+        toggle.addComponentListener(geometryListener);
+        toggle.addHierarchyBoundsListener(hierarchyBoundsListener);
+        toggle.addHierarchyListener(hierarchyListener);
+        trackedWindow = SwingUtilities.getWindowAncestor(toggle);
+        if (trackedWindow != null) {
+            trackedWindow.addComponentListener(geometryListener);
+        }
+        geometryListenersAttached = true;
+    }
+
+    private void detachGeometryListeners() {
+        if (!geometryListenersAttached) {
+            return;
+        }
+        toggle.removeComponentListener(geometryListener);
+        toggle.removeHierarchyBoundsListener(hierarchyBoundsListener);
+        toggle.removeHierarchyListener(hierarchyListener);
+        if (trackedWindow != null) {
+            trackedWindow.removeComponentListener(geometryListener);
+            trackedWindow = null;
+        }
+        geometryListenersAttached = false;
+    }
+
     private void setOpenState(boolean value) {
         if (open == value) {
             return;
         }
         open = value;
+        if (!open) {
+            detachGeometryListeners();
+        }
         if (open) {
             if (openHandler != null) {
                 openHandler.run();
@@ -446,8 +529,10 @@ public class SwingSelect implements Select<JButton> {
 
     private void rebuildPopup() {
         popup.removeAll();
+        popup.setPreferredSize(null);
         popup.setBackground(Theme.surface());
         popup.setBorder(BorderFactory.createLineBorder(Theme.border()));
+        int pad = padFor(size);
         for (Option option : options) {
             JMenuItem item;
             if (multiple) {
@@ -455,9 +540,10 @@ public class SwingSelect implements Select<JButton> {
                         option.label(), selected.contains(option.value()));
                 check.setSelected(selected.contains(option.value()));
                 check.addActionListener(e -> choose(option.value()));
+                check.setBorder(BorderFactory.createEmptyBorder(8, pad, 8, pad));
                 item = check;
             } else {
-                JMenuItem entry = new JMenuItem(option.label());
+                JMenuItem entry = new PlainMenuItem(option.label(), pad);
                 entry.addActionListener(e -> choose(option.value()));
                 item = entry;
             }
@@ -465,7 +551,6 @@ public class SwingSelect implements Select<JButton> {
             item.setFont(fontFor(size));
             item.setForeground(Theme.text());
             item.setBackground(Theme.surface());
-            item.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
             popup.add(item);
         }
     }
@@ -621,6 +706,15 @@ public class SwingSelect implements Select<JButton> {
         }
 
         @Override
+        public Dimension getMinimumSize() {
+            if (isMinimumSizeSet()) {
+                return super.getMinimumSize();
+            }
+            Dimension preferred = getPreferredSize();
+            return new Dimension(Math.min(80, preferred.width), preferred.height);
+        }
+
+        @Override
         public Dimension getMaximumSize() {
             if (isMaximumSizeSet()) {
                 return super.getMaximumSize();
@@ -676,11 +770,12 @@ public class SwingSelect implements Select<JButton> {
                 g2.setColor(Theme.surface());
                 g2.fillRect(labelX - 4, 0, labelWidth + 8, top + lm.getAscent() / 2 + 1);
                 paintLabel(g2, labelX, labelBaseline, active);
-                valueBaseline = centeredBaseline(g2, top + 6, height - top - 6);
+                valueBaseline = centeredBaseline(g2, top + 2, height - 2);
             } else {
                 valueBaseline = centeredBaseline(g2, 0, height);
             }
-            paintValue(g2, pad, valueBaseline, width - pad - 30, active);
+            int arrowReserve = pad + 18;
+            paintValue(g2, pad, valueBaseline, width - pad - arrowReserve, active);
         }
 
         private void paintFilled(Graphics2D g2, int width, int height, boolean active,
@@ -706,15 +801,16 @@ public class SwingSelect implements Select<JButton> {
 
         private void paintTextBlock(Graphics2D g2, int width, int height,
                                     boolean active, boolean hasLabel, int pad) {
+            int arrowReserve = pad + 18;
             if (hasLabel) {
                 int labelBaseline = size == SelectSize.SMALL ? 14 : 17;
                 paintLabel(g2, pad, labelBaseline, active);
                 int valueBaseline = size == SelectSize.SMALL
                         ? centeredBaseline(g2, 14, height - 4)
                         : centeredBaseline(g2, 18, height - 4);
-                paintValue(g2, pad, valueBaseline, width - pad - 30, active);
+                paintValue(g2, pad, valueBaseline, width - pad - arrowReserve, active);
             } else {
-                paintValue(g2, pad, centeredBaseline(g2, 0, height), width - pad - 30, active);
+                paintValue(g2, pad, centeredBaseline(g2, 0, height), width - pad - arrowReserve, active);
             }
         }
 
@@ -746,7 +842,7 @@ public class SwingSelect implements Select<JButton> {
         private void paintArrow(Graphics2D g2, int width, int height, boolean active,
                                 boolean focused, boolean hasLabel, int pad) {
             int cx = width - pad - 7;
-            int top = hasLabel ? 8 : 0;
+            int top = (variant == SelectVariant.OUTLINED && hasLabel) ? 8 : 0;
             int cy = top + (height - top) / 2;
             int half = 4;
             int rise = 2;

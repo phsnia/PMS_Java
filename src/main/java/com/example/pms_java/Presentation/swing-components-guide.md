@@ -14,6 +14,7 @@ To see each component running, start the demo (no database needed):
 [Basics](#basics) ·
 [Inputs](#inputs) ·
 [Forms](#forms) ·
+[Feedback](#feedback) ·
 [Data grid](#data-grid) ·
 [Pagination](#pagination) ·
 [CRUD pages](#crud-pages) ·
@@ -153,7 +154,7 @@ SwingSlider quality = ui.slider(0, 100)
 
 ### Choosing from a list
 
-Use `select` for a Material-style control, separate labels, or multiple selection:
+Use `select` for single or multiple selection, with optional separate labels:
 
 ```java
 SwingSelect tags = ui.select()
@@ -165,29 +166,6 @@ SwingSelect tags = ui.select()
 page.add(tags.peer());
 ```
 
-Use `dropMenu` for a plain list of strings, for example in a `FormDialog`:
-
-```java
-SwingDropMenu state = ui.dropMenu("available", "borrowed", "lost")
-        .setPlaceholder("Status");
-state.select(0);    // after setPlaceholder, which resets the selection
-
-String chosen = state.selected();   // null while the placeholder is shown
-```
-
-### Menu button
-
-Slashes create submenus:
-
-```java
-SwingMenuList actions = ui.menuList("Actions")
-        .add("File/New", () -> status.setText("New"))
-        .add("File/Open", () -> status.setText("Open"))
-        .addSeparator()
-        .add("Help/About", () -> status.setText("About"));
-app.addHeaderAction(actions.peer());
-```
-
 ## Forms
 
 `FormDialog` shows a modal form and returns the result, or empty when the user cancels.
@@ -195,7 +173,7 @@ app.addHeaderAction(actions.peer());
 ```java
 SwingTextField title = ui.textfield().label("Title").required(true);
 SwingTextField year = ui.textfield().label("Year");
-SwingDropMenu state = ui.dropMenu("available", "borrowed", "lost");
+SwingSelect state = ui.select("available", "borrowed", "lost");
 
 Optional<Book> result = ui.<Book>form(app.frame(), "New book")
         .addText(title)
@@ -222,6 +200,98 @@ To edit, fill the inputs from the existing item first, for example `ui.textfield
 > Do not save inside `result(...)`. Returning an empty `Optional` there means "invalid" and keeps
 > the dialog open, so the user could press OK and save twice. Build the value, then save it after
 > `show()` returns.
+
+## Feedback
+
+### Alert
+
+Use an alert for a message that stays in the page, and a dialog when the user must answer.
+
+```java
+SwingAlert failed = ui.alert(AlertSeverity.ERROR, "The order could not be saved.")
+        .title("No connection");
+failed.onClose(() -> failed.peer().setVisible(false));
+page.add(failed.peer());
+```
+
+The close button only calls your handler. To close with an animation, wrap the alert:
+
+```java
+SwingAlert saved = ui.alert("Saved");
+SwingTransition collapse = ui.collapse(saved.peer()).show();
+saved.onClose(collapse::hide);
+page.add(collapse.peer());
+```
+
+### Skeleton
+
+Show skeletons where the content will appear, then swap them for the content:
+
+```java
+CardLayout cards = new CardLayout();
+JPanel area = new JPanel(cards);
+area.add(ui.skeleton(SkeletonVariant.ROUNDED).height(200).peer(), "loading");
+area.add(grid.peer(), "loaded");
+
+cards.show(area, "loaded"); // when the data has arrived
+```
+
+### Progress
+
+Without a value, the indicators only show that something is going on:
+
+```java
+page.add(ui.circularProgress().accessibleName("Loading orders").peer());
+```
+
+Choose a variant with a value when you know how much is done:
+
+```java
+LinearProgress upload = ui.linearProgress()
+        .variant(LinearProgressVariant.DETERMINATE)
+        .bounds(0, 8)
+        .showLabel(true)
+        .accessibleName("Upload");
+page.add(upload.peer());
+
+upload.value(3);
+```
+
+### Dialog
+
+To ask before something is lost:
+
+```java
+SwingDialog.confirm(page, "Delete this order?", "This cannot be undone.", "Delete",
+        () -> status.setText("Deleted"));
+```
+
+For anything else, build the dialog. `open()` returns at once. Do the work in the actions, and close the dialog there:
+
+```java
+SwingDialog receipt = ui.dialog(page)
+        .title("Print the receipt?")
+        .text("The order was saved.");
+receipt.actions(
+        ui.button("Not now").onClick(receipt::close),
+        ui.button("Print").variant(ButtonVariant.CONTAINED).onClick(() -> {
+            receipt.close();
+            status.setText("Printing");
+        }));
+
+receipt.open();
+```
+
+Escape and a click outside also close it. Use `dismissible(false)` when the user must choose an action,
+and `onClose` to react when they do not choose one.
+
+`content(...)` accepts any component:
+
+```java
+SwingTextField name = ui.textfield().label("Name");
+SwingDialog form = ui.dialog(page).title("New user").content(name.peer());
+form.actions(ui.button("Save").onClick(form::close));
+```
 
 ## Data grid
 
@@ -293,6 +363,31 @@ grid.setCreateHandler(() -> {
 The row disappears right after the delete handler returns. If a background delete fails, reload
 the grid to bring the row back.
 
+### Export
+
+Every grid has an Export button for CSV, Excel and print. Users get what they see: the visible
+columns, and the rows that match the search, on all pages. If rows are selected, only those are
+exported; the menu shows how many. Set what fits your screen:
+
+```java
+grid.exportFileName("books");
+grid.csvOptions(new ExportOptions<Book>().delimiter(';').utf8WithBom(true));    // opens well in Excel
+grid.excelOptions(new ExportOptions<Book>().rowsToExport(ExportRows.ALL));      // ignore search and selection
+grid.printOptions(new ExportOptions<Book>().disableToolbarButton(true));        // no print entry
+```
+
+To export from your own button, call the grid:
+
+```java
+page.add(ui.button("Print list").onClick(grid::exportDataAsPrint).peer(), BorderLayout.SOUTH);
+```
+
+- Turn on `utf8WithBom` when people open the CSV file in Excel. Without it, Vietnamese text is garbled.
+- Leave out a sensitive or purely visual column with `Column.disableExport(true)`. Hiding a column is not
+  enough, because users can show it again.
+- Exports use the column's `formatter`, not its `renderer`. Excel gets real numbers, so that users can add them up.
+- To get a PDF, users choose "Microsoft Print to PDF" as the printer.
+
 ## Pagination
 
 `DataGrid` already has one. Use it on its own for lists or cards that you page yourself:
@@ -331,6 +426,25 @@ SwingCrud<Note> crud = ui.<Note>crud()
 page.add(crud.peer(), BorderLayout.CENTER);
 ```
 
+`CrudField.toggle` adds a switch. Any other component works with `CrudField.of`; say how to read and write its value
+as text:
+
+```java
+CrudField<Note> title = CrudField.<Note>of("Title", fieldUi -> {
+    SwingTextField area = fieldUi.textfield().label("Title").fullWidth(true).multiline(true);
+    return new CrudField.Editor(area.peer(), area::text, area::text, area::setError);
+}, note -> note.title, (note, value) -> note.title = value);
+```
+
+The last argument shows a validation message at the component. Without it, the message appears above the buttons.
+
+The list can be [exported](#export) without further code. Change its grid with `dataGrid`:
+
+```java
+SwingCrud<Note> notes = ui.<Note>crud()
+        .dataGrid(list -> list.csvOptions(new ExportOptions<Note>().utf8WithBom(true)));
+```
+
 Choose `dataGrid` with `FormDialog` instead when the screen needs its own layout or extra actions.
 
 ## Background work
@@ -362,6 +476,8 @@ new SwingWorker<List<Book>, Void>() {
 `Screens/Order/OrderListScreen.java` shows loading and saving in a complete screen.
 
 ## Import and export
+
+Use this for files that are imported again. To only export a grid, use its own [Export](#export) button.
 
 The toolbar handles file choosing, CSV/XLSX, the preview and errors. You describe the columns,
 turn each row into an item, and decide what to do with the imported items.
@@ -520,27 +636,83 @@ These colors follow a theme switch; hard-coded ones do not. In a custom `paintCo
 
 ## Layout
 
-The parent's layout manager decides the final size; a preferred size is only a request.
+The parent decides the final size of a component; a preferred size is only a request.
 
 | You want | Use |
 | --- | --- |
-| A data grid or list that fills the page | `BorderLayout.CENTER` |
-| A row of controls at their natural size | `FlowLayout` |
-| A vertical stack | `BoxLayout`, with a maximum size on children that must not grow |
-| Labels beside fields | `GridBagLayout`, or `FormDialog` |
+| A form, or components below each other | `ui.stack()` |
+| Buttons or fields beside each other | `ui.row()` |
+| Columns that line up, or cards that move to a new row | `ui.grid()` |
+| A card, or space around one component | `ui.box(content)` |
+| A page that stays readable in a wide window | `ui.container(content)` |
+| A page with a side bar, header or footer | `BorderLayout` |
 | One page at a time | `CardLayout`, or `MainScreen` |
+| A form in its own window | `FormDialog` |
 
-A form stretched over the whole page is the most common surprise. Pin it to the top:
+After changing sizes on a visible screen, call `revalidate()`. The layout components do this themselves when you
+change them, or hide, add or remove a child.
+
+### Stack
+
+Children keep their height and stay at the top, however high the page is. Give one child the remaining space with
+`grow`:
 
 ```java
-JPanel form = new JPanel();
-form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-form.add(ui.textfield().label("Title").peer());
-form.add(ui.textfield().label("Author").peer());
-page.add(form, BorderLayout.NORTH);     // not CENTER
+JPanel buttons = ui.row().gap(8).justify(Justify.END)
+        .add(ui.button("Cancel").peer(), ui.button("Save").peer())
+        .peer();
+JPanel screen = ui.stack().gap(16)
+        .add(ui.textfield().label("Search").fullWidth(true).peer())
+        .grow(ui.dataGrid().peer())
+        .add(buttons)
+        .peer();
 ```
 
-After changing sizes on a visible screen, call `revalidate()`.
+Gaps are in pixels, not in steps of 8 as in MUI. Put stacks into each other when gaps differ.
+
+Buttons, fields and selects keep their natural width in a stack. To fill it, use `fullWidth(true)` where the component
+has it; otherwise use `ui.row().grow(...)` or a grid.
+
+### Grid
+
+A row has 12 columns. Give each item a number of columns, let it share what is free, or keep its natural width:
+
+```java
+JPanel form = ui.grid().gap(16)
+        .add(ui.textfield().label("First name").peer(), 6)
+        .add(ui.textfield().label("Last name").peer(), 6)
+        .add(ui.textfield().label("Street").peer())
+        .add(ui.button("Find").peer(), GridSize.auto())
+        .peer();
+```
+
+For cards, name the span for a narrow grid first and then what changes from a width upwards. The width is that of the
+grid, not of the window, so it also works beside a side bar:
+
+```java
+GridSize card = GridSize.of(12).from(Breakpoint.SM, 6).from(Breakpoint.LG, 3);
+SwingGrid cards = ui.grid().gap(16);
+for (String name : List.of("Rooms", "Guests", "Orders", "Revenue")) {
+    cards.add(ui.box(new JLabel(name)).padding(16).color(BoxColor.SURFACE).border(true).peer(), card);
+}
+```
+
+Put a grid with many cards in a `JScrollPane`. It then follows the width and scrolls only vertically.
+
+### Box and Container
+
+```java
+JPanel card = ui.box(new JLabel("Welcome"))
+        .padding(24).color(BoxColor.SURFACE).border(true).rounded(8)
+        .peer();
+JPanel screen = ui.container(card).maxWidth(ContainerWidth.MD).peer();
+```
+
+Colors follow the theme. With rounded corners, keep some padding: content that paints its own background would cover
+them.
+
+`javax.swing.Box` and `java.awt.Container` have the same names as the types here. If the compiler does not find
+`padding` or `maxWidth`, check the import; code that only uses the factories needs none.
 
 ## Testing
 

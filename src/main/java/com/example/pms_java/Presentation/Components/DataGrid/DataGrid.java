@@ -184,7 +184,7 @@ public interface DataGrid<T, P extends JComponent> {
     DataGrid<T, P> density(DataGridDensity density);
 
     /**
-     * @brief Shows or hides the toolbar with the quick filter, columns and Add button, default shown.
+     * @brief Shows or hides the toolbar with the quick filter, columns, Export and Add button, default shown.
      */
     DataGrid<T, P> showToolbar(boolean show);
 
@@ -192,6 +192,47 @@ public interface DataGrid<T, P extends JComponent> {
      * @brief Hides the footer with the selection count and paging, default `false`.
      */
     DataGrid<T, P> hideFooter(boolean hide);
+
+    /**
+     * @brief Sets the options of the CSV export.
+     */
+    DataGrid<T, P> csvOptions(ExportOptions<T> options);
+
+    /**
+     * @brief Sets the options of the Excel export.
+     */
+    DataGrid<T, P> excelOptions(ExportOptions<T> options);
+
+    /**
+     * @brief Sets the options of the print export.
+     */
+    DataGrid<T, P> printOptions(ExportOptions<T> options);
+
+    /**
+     * @brief Sets the file name and print title for options without a `fileName`.
+     * @param name name without extension; `null` suggests `table` and prints no title
+     */
+    DataGrid<T, P> exportFileName(String name);
+
+    /**
+     * @brief Asks where to save and writes a CSV file in the background; the grid shows the result.
+     * Does nothing while another export is being written.
+     * @raise IllegalArgumentException when the options name an unknown column
+     */
+    void exportDataAsCsv();
+
+    /**
+     * @brief Asks where to save and writes an `.xlsx` file in the background; the grid shows the result.
+     * Does nothing while another export is being written.
+     * @raise IllegalArgumentException when the options name an unknown column
+     */
+    void exportDataAsExcel();
+
+    /**
+     * @brief Opens the print dialog and prints the table; returns when it is printed or cancelled.
+     * @raise IllegalArgumentException when the options name an unknown column
+     */
+    void exportDataAsPrint();
 
     /**
      * @brief Shows or hides the Add button and the row context menu, default hidden.

@@ -241,6 +241,14 @@ public class SwingCheckbox implements Checkbox<JToggleButton> {
         }
 
         @Override
+        public Dimension getMinimumSize() {
+            if (isMinimumSizeSet()) {
+                return super.getMinimumSize();
+            }
+            return getPreferredSize();
+        }
+
+        @Override
         public Dimension getMaximumSize() {
             if (isMaximumSizeSet()) {
                 return super.getMaximumSize();

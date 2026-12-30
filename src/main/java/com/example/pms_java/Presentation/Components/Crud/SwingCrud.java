@@ -1,30 +1,41 @@
 package com.example.pms_java.Presentation.Components.Crud;
 
+import com.example.pms_java.Presentation.Components.Button.ButtonColor;
+import com.example.pms_java.Presentation.Components.Button.ButtonSize;
+import com.example.pms_java.Presentation.Components.Button.ButtonVariant;
+import com.example.pms_java.Presentation.Components.Button.SwingButton;
 import com.example.pms_java.Presentation.Components.Core.Theme;
 import com.example.pms_java.Presentation.Components.Core.UI;
 import com.example.pms_java.Presentation.Components.DataGrid.Column;
+import com.example.pms_java.Presentation.Components.DataGrid.DataGrid;
+import com.example.pms_java.Presentation.Components.DataGrid.ExportOptions;
 import com.example.pms_java.Presentation.Components.DataGrid.SwingDataGrid;
+import com.example.pms_java.Presentation.Components.Feedback.Alert.AlertSeverity;
+import com.example.pms_java.Presentation.Components.Feedback.Alert.SwingAlert;
+import com.example.pms_java.Presentation.Components.Feedback.Dialog.SwingDialog;
+import com.example.pms_java.Presentation.Components.Feedback.Progress.SwingCircularProgress;
+import com.example.pms_java.Presentation.Components.Feedback.WrappedText;
 import com.example.pms_java.Presentation.Components.Icon.IconColor;
 import com.example.pms_java.Presentation.Components.Icon.MaterialIcon;
+import com.example.pms_java.Presentation.Components.Layout.Align;
+import com.example.pms_java.Presentation.Components.Layout.BoxColor;
+import com.example.pms_java.Presentation.Components.Layout.Justify;
+import com.example.pms_java.Presentation.Components.Layout.SwingGrid;
+import com.example.pms_java.Presentation.Components.Layout.SwingStack;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.table.TableCellRenderer;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
-import java.awt.Cursor;
-import java.awt.FlowLayout;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
 import java.awt.GridLayout;
-import java.awt.Insets;
 import java.awt.Rectangle;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -58,34 +69,42 @@ public class SwingCrud<T> implements Crud<T> {
     private int initialPageSize = 10;
     private Supplier<T> defaultValues;
     private Function<T, Object> idOf;
+    private Consumer<DataGrid<T, JPanel>> gridSetup = grid -> {
+    };
     private final List<Column<T, ?>> columns = new ArrayList<>();
     private final List<CrudField<T>> fields = new ArrayList<>();
     private final Map<CrudPage, Function<Object, String>> pageTitles = new EnumMap<>(CrudPage.class);
 
-    private Predicate<String> confirmHandler = this::askDeleteConfirmation;
+    /**
+     * Replaces the dialog when set.
+     */
+    private Predicate<String> confirmHandler;
 
     private boolean built;
     private JPanel root;
     private final CardLayout cards = new CardLayout();
     private JPanel cardPanel;
     private JLabel titleLabel;
-    private JButton rootPathButton;
+    private SwingButton rootPathButton;
     private JLabel breadcrumbSeparator;
     private JLabel breadcrumbTailLabel;
-    private JLabel statusLabel;
-    private JPanel listCard;
-    private JPanel formCard;
-    private JPanel showCard;
+    private final JLabel statusLabel = new JLabel(" ");
+    private final SwingCircularProgress busy = ui.circularProgress().size(16);
+    private final SwingAlert problem = ui.alert(AlertSeverity.ERROR, "");
 
     private SwingDataGrid<T> table;
     private String resourceTitle = "Items";
 
-    private final JPanel formRows = new JPanel(new GridBagLayout());
+    private final SwingGrid formRows = ui.grid().gap(Theme.PAD);
     private final Map<CrudField<T>, CrudField.Editor> editors = new LinkedHashMap<>();
-    private final JLabel formErrorLabel = new JLabel(" ");
+    private final SwingAlert formProblem = ui.alert(AlertSeverity.ERROR, "");
+    private final SwingButton cancelButton = ui.button("Cancel").onClick(() -> navigate(CrudPage.LIST));
+    private final SwingButton saveButton = ui.button("Save").variant(ButtonVariant.CONTAINED).onClick(this::saveForm);
+    private String formError = "";
+    private boolean saving;
     private T formSeed;
 
-    private final JPanel showRows = new JPanel(new GridBagLayout());
+    private final SwingStack showRows = ui.stack().gap(Theme.PAD);
 
     private CrudPage currentPage = CrudPage.LIST;
     private Object currentId;
@@ -142,6 +161,15 @@ public class SwingCrud<T> implements Crud<T> {
         if (columns != null) {
             this.columns.addAll(columns);
         }
+        return this;
+    }
+
+    /**
+     * @brief Changes the grid of the list page, for example its export options or density.
+     * @param setup called once by `build()`, after the view has set up the grid
+     */
+    public SwingCrud<T> dataGrid(Consumer<DataGrid<T, JPanel>> setup) {
+        this.gridSetup = Objects.requireNonNull(setup, "setup");
         return this;
     }
 
@@ -335,9 +363,7 @@ public class SwingCrud<T> implements Crud<T> {
         if (currentPage != CrudPage.CREATE && currentPage != CrudPage.EDIT) {
             return false;
         }
-        String error = validateForm();
-        if (error != null) {
-            formErrorLabel.setText(error);
+        if (saving || !validateForm()) {
             return false;
         }
         for (CrudField<T> field : fields) {
@@ -348,15 +374,26 @@ public class SwingCrud<T> implements Crud<T> {
         Callable<T> save = currentPage == CrudPage.CREATE
                 ? () -> dataSource.create(values)
                 : () -> dataSource.update(id, values);
+        setSaving(true);
         runAsync("Saving...", save, saved -> {
-            formErrorLabel.setText(" ");
+            setSaving(false);
             invalidateCache();
             navigate(CrudPage.LIST);
         }, ex -> {
-            formErrorLabel.setText(message(ex));
-            setStatus("Could not save: " + message(ex));
+            setSaving(false);
+            setStatus("");
+            showFormProblem("Could not save: " + message(ex));
         });
         return true;
+    }
+
+    /**
+     * Pressing "Save" twice must not create two items.
+     */
+    private void setSaving(boolean saving) {
+        this.saving = saving;
+        saveButton.loading(saving);
+        cancelButton.setEnabled(!saving);
     }
 
     void requestDelete(Object id) {
@@ -364,9 +401,15 @@ public class SwingCrud<T> implements Crud<T> {
         if (id == null) {
             return;
         }
-        if (!confirmHandler.test("Delete this item?")) {
-            return;
+        String question = "Delete this item?";
+        if (confirmHandler == null) {
+            SwingDialog.confirm(root, question, "This cannot be undone.", "Delete", () -> delete(id));
+        } else if (confirmHandler.test(question)) {
+            delete(id);
         }
+    }
+
+    private void delete(Object id) {
         runAsync("Deleting...", () -> {
             dataSource.delete(id);
             return null;
@@ -377,33 +420,32 @@ public class SwingCrud<T> implements Crud<T> {
             } else {
                 loadList(true);
             }
-        }, ex -> setStatus("Could not delete: " + message(ex)));
+        }, ex -> fail("Could not delete: " + message(ex), null));
     }
 
     String statusText() {
-        return statusLabel.getText();
+        return problem.peer().isVisible() ? problem.message() : statusLabel.getText().trim();
     }
 
     JButton rootPathButton() {
-        return rootPathButton;
+        return rootPathButton.peer();
     }
 
     String formErrorText() {
-        return formErrorLabel.getText().trim();
+        return formError;
     }
 
     String showText() {
         StringBuilder text = new StringBuilder();
-        collectLabelText(showRows, text);
+        collectLabelText(showRows.peer(), text);
         return text.toString();
     }
 
     private static void collectLabelText(java.awt.Component component, StringBuilder text) {
         if (component instanceof JLabel label) {
-            if (text.length() > 0) {
-                text.append(" | ");
-            }
-            text.append(label.getText());
+            text.append(label.getText()).append(": ");
+        } else if (component instanceof WrappedText value) {
+            text.append(value.text()).append(" | ");
         }
         if (component instanceof java.awt.Container container) {
             for (java.awt.Component child : container.getComponents()) {
@@ -452,84 +494,61 @@ public class SwingCrud<T> implements Crud<T> {
         root.setBackground(Theme.background());
         root.setBorder(BorderFactory.createEmptyBorder(Theme.PAD, Theme.PAD, Theme.PAD, Theme.PAD));
 
-        JPanel header = new JPanel(new BorderLayout(0, 4));
-        header.setOpaque(false);
-        rootPathButton = new JButton(resourceTitle);
-        rootPathButton.setBorderPainted(false);
-        rootPathButton.setContentAreaFilled(false);
-        rootPathButton.setFocusPainted(false);
-        rootPathButton.setFont(Theme.FONT.deriveFont(12f));
-        rootPathButton.setForeground(Theme.mutedText());
-        rootPathButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        rootPathButton.setToolTipText("Back to list");
-        rootPathButton.addActionListener(e -> navigate(CrudPage.LIST));
-        breadcrumbSeparator = new JLabel(" / ");
-        breadcrumbSeparator.setForeground(Theme.mutedText());
-        breadcrumbTailLabel = new JLabel();
-        breadcrumbTailLabel.setFont(Theme.FONT.deriveFont(12f));
-        breadcrumbTailLabel.setForeground(Theme.mutedText());
-        JPanel breadcrumb = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        breadcrumb.setOpaque(false);
-        breadcrumb.add(rootPathButton);
-        breadcrumb.add(breadcrumbSeparator);
-        breadcrumb.add(breadcrumbTailLabel);
+        rootPathButton = ui.button(resourceTitle).size(ButtonSize.SMALL).color(ButtonColor.SECONDARY)
+                .onClick(() -> navigate(CrudPage.LIST));
+        rootPathButton.peer().setToolTipText("Back to list");
+        breadcrumbSeparator = mutedLabel("/");
+        breadcrumbTailLabel = mutedLabel("");
         titleLabel = new JLabel();
         titleLabel.setFont(Theme.TITLE_FONT.deriveFont(24f));
         titleLabel.setForeground(Theme.text());
-        statusLabel = new JLabel(" ");
         statusLabel.setForeground(Theme.mutedText());
-        JPanel titleBlock = new JPanel();
-        titleBlock.setOpaque(false);
-        titleBlock.setLayout(new javax.swing.BoxLayout(titleBlock, javax.swing.BoxLayout.Y_AXIS));
-        breadcrumb.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        titleLabel.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        statusLabel.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        titleBlock.add(breadcrumb);
-        titleBlock.add(titleLabel);
-        header.add(titleBlock, BorderLayout.NORTH);
-        header.add(statusLabel, BorderLayout.SOUTH);
+        busy.peer().setVisible(false);
+        problem.onClose(() -> problem.peer().setVisible(false));
+        problem.peer().setVisible(false);
+        JPanel header = ui.stack().gap(4).add(
+                ui.row().gap(Theme.GAP).align(Align.CENTER)
+                        .add(rootPathButton.peer(), breadcrumbSeparator, breadcrumbTailLabel).peer(),
+                titleLabel,
+                ui.row().gap(Theme.GAP).align(Align.CENTER).add(busy.peer(), statusLabel).peer(),
+                problem.peer()).peer();
 
         cardPanel = new JPanel(cards);
         cardPanel.setOpaque(false);
-        listCard = buildListCard();
-        formCard = buildFormCard();
-        showCard = buildShowCard();
-        cardPanel.add(listCard, CrudPage.LIST.name());
-        cardPanel.add(formCard, "FORM");
-        cardPanel.add(showCard, CrudPage.SHOW.name());
+        cardPanel.add(buildListCard(), CrudPage.LIST.name());
+        cardPanel.add(buildFormCard(), "FORM");
+        cardPanel.add(buildShowCard(), CrudPage.SHOW.name());
 
         root.add(header, BorderLayout.NORTH);
         root.add(cardPanel, BorderLayout.CENTER);
     }
 
-    private JPanel buildListCard() {
-        JPanel panel = new JPanel(new BorderLayout(0, Theme.GAP));
-        panel.setBackground(Theme.background());
+    private static JLabel mutedLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setFont(Theme.FONT.deriveFont(12f));
+        label.setForeground(Theme.mutedText());
+        return label;
+    }
 
-        JPanel toolbar = new JPanel(new BorderLayout());
-        toolbar.setOpaque(false);
-        JButton refreshButton = new JButton();
-        refreshButton.setIcon(ui.icon(MaterialIcon.REFRESH).fontSize(18).titleAccess("Refresh"));
-        refreshButton.setToolTipText("Refresh");
-        refreshButton.setBorderPainted(false);
-        refreshButton.setContentAreaFilled(false);
-        refreshButton.setFocusPainted(false);
-        refreshButton.setForeground(Theme.text());
-        refreshButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        refreshButton.addActionListener(e -> refresh());
-        JButton createButton = new JButton("CREATE NEW");
-        createButton.setIcon(ui.icon(MaterialIcon.ADD).fontSize(16));
-        createButton.setBackground(Theme.accent());
-        createButton.setForeground(Theme.surface());
-        createButton.setFocusPainted(false);
-        createButton.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
-        createButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        createButton.addActionListener(e -> navigate(CrudPage.CREATE));
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        right.setOpaque(false);
-        right.add(createButton);
-        toolbar.add(refreshButton, BorderLayout.WEST);
-        toolbar.add(right, BorderLayout.EAST);
+    /**
+     * Card for the form and show pages; it scrolls, so that every field can be reached in a low window.
+     */
+    private JScrollPane scrollingCard(JComponent content) {
+        JScrollPane scroll = new JScrollPane(ui.box(content).padding(Theme.PAD)
+                .color(BoxColor.SURFACE).border(true).rounded(Theme.GAP).peer());
+        scroll.setBorder(null);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        return scroll;
+    }
+
+    private JPanel buildListCard() {
+        JPanel toolbar = ui.row().justify(Justify.SPACE_BETWEEN).add(
+                ui.button("Refresh").startIcon(ui.icon(MaterialIcon.REFRESH).fontSize(18))
+                        .onClick(this::refresh).peer(),
+                ui.button("Create new").variant(ButtonVariant.CONTAINED)
+                        .startIcon(ui.icon(MaterialIcon.ADD).fontSize(18))
+                        .onClick(() -> navigate(CrudPage.CREATE)).peer()).peer();
 
         table = new SwingDataGrid<>();
         table.columns(columns);
@@ -573,9 +592,11 @@ public class SwingCrud<T> implements Crud<T> {
             }
         });
 
-        panel.add(toolbar, BorderLayout.NORTH);
-        panel.add(table.peer(), BorderLayout.CENTER);
-        return panel;
+        String segment = rootPath.substring(rootPath.lastIndexOf('/') + 1);
+        table.exportFileName(segment.isBlank() ? "items" : segment);
+        table.printOptions(new ExportOptions<T>().fileName(resourceTitle));
+        gridSetup.accept(table);
+        return ui.stack().gap(Theme.GAP).add(toolbar).grow(table.peer()).peer();
     }
 
     private Column<T, Object> actionColumn() {
@@ -595,99 +616,38 @@ public class SwingCrud<T> implements Crud<T> {
                 .width(80)
                 .sortable(false)
                 .hideable(false)
+                .disableExport(true)
                 .formatter(item -> "")
                 .renderer(renderer);
     }
 
-    private JPanel buildFormCard() {
-        JPanel panel = new JPanel(new BorderLayout(0, Theme.GAP));
-        panel.setBackground(Theme.background());
-        formRows.setBackground(Theme.background());
-        formRows.setBorder(BorderFactory.createEmptyBorder(Theme.GAP, 0, 0, 0));
-
-        JPanel bottom = new JPanel(new BorderLayout());
-        bottom.setOpaque(false);
-        formErrorLabel.setForeground(Theme.danger());
-        bottom.add(formErrorLabel, BorderLayout.CENTER);
-
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, Theme.GAP, 0));
-        buttons.setOpaque(false);
-        JButton cancel = new JButton("Cancel");
-        JButton save = new JButton("Save");
-        cancel.addActionListener(e -> navigate(CrudPage.LIST));
-        save.addActionListener(e -> saveForm());
-        buttons.add(cancel);
-        buttons.add(save);
-        bottom.add(buttons, BorderLayout.EAST);
-
-        panel.add(formRows, BorderLayout.CENTER);
-        panel.add(bottom, BorderLayout.SOUTH);
-        return panel;
+    private JComponent buildFormCard() {
+        formProblem.peer().setVisible(false);
+        return scrollingCard(ui.stack().gap(Theme.PAD).add(
+                formRows.peer(),
+                formProblem.peer(),
+                ui.row().gap(Theme.GAP).justify(Justify.END).add(cancelButton.peer(), saveButton.peer()).peer())
+                .peer());
     }
 
-    private JPanel buildShowCard() {
-        JPanel panel = new JPanel(new BorderLayout(0, Theme.GAP));
-        panel.setBackground(Theme.background());
-        showRows.setBackground(Theme.background());
-        showRows.setBorder(BorderFactory.createEmptyBorder(Theme.GAP, 0, 0, Theme.GAP));
-        showRows.setLayout(new javax.swing.BoxLayout(showRows, javax.swing.BoxLayout.Y_AXIS));
-
-        JPanel bottom = new JPanel(new BorderLayout(0, Theme.GAP));
-        bottom.setOpaque(false);
-        bottom.add(new javax.swing.JSeparator(), BorderLayout.NORTH);
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, Theme.GAP, 0));
-        buttons.setOpaque(false);
-        JButton edit = new JButton("EDIT");
-        edit.setIcon(ui.icon(MaterialIcon.EDIT).fontSize(16));
-        edit.setBackground(Theme.accent());
-        edit.setForeground(Theme.surface());
-        edit.setFocusPainted(false);
-        edit.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
-        edit.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        edit.addActionListener(e -> {
-            if (currentId != null) {
-                navigate(CrudPage.EDIT, currentId);
-            }
-        });
-        JButton delete = new JButton("Delete");
-        delete.setIcon(ui.icon(MaterialIcon.DELETE).fontSize(16));
-        delete.setBackground(Theme.border());
-        delete.setForeground(Theme.text());
-        delete.setFocusPainted(false);
-        delete.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
-        delete.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        delete.addActionListener(e -> requestDelete(currentId));
-        buttons.add(edit);
-        buttons.add(delete);
-        bottom.add(buttons, BorderLayout.CENTER);
-
-        panel.add(showRows, BorderLayout.CENTER);
-        panel.add(bottom, BorderLayout.SOUTH);
-        return panel;
+    private JComponent buildShowCard() {
+        return scrollingCard(ui.stack().gap(24).add(
+                showRows.peer(),
+                ui.row().gap(Theme.GAP).add(
+                        ui.button("Edit").variant(ButtonVariant.CONTAINED)
+                                .startIcon(ui.icon(MaterialIcon.EDIT).fontSize(18))
+                                .onClick(() -> navigate(CrudPage.EDIT, currentId)).peer(),
+                        ui.button("Delete").color(ButtonColor.ERROR)
+                                .startIcon(ui.icon(MaterialIcon.DELETE).fontSize(18))
+                                .onClick(() -> requestDelete(currentId)).peer()).peer())
+                .peer());
     }
 
     private void populateForm() {
         for (CrudField<T> field : fields) {
             CrudField.Editor editor = field.editorFactory().apply(ui);
             editors.put(field, editor);
-
-            GridBagConstraints left = new GridBagConstraints();
-            left.gridx = 0;
-            left.gridy = editors.size() - 1;
-            left.anchor = GridBagConstraints.LINE_END;
-            left.insets = new Insets(4, 0, 4, 8);
-            JLabel label = new JLabel(field.label());
-            label.setForeground(Theme.text());
-
-            GridBagConstraints right = new GridBagConstraints();
-            right.gridx = 1;
-            right.gridy = editors.size() - 1;
-            right.weightx = 1;
-            right.fill = GridBagConstraints.HORIZONTAL;
-            right.insets = new Insets(4, 0, 4, 0);
-
-            formRows.add(label, left);
-            formRows.add(editor.component(), right);
+            formRows.add(editor.component(), 12);
         }
     }
 
@@ -700,7 +660,7 @@ public class SwingCrud<T> implements Crud<T> {
         for (CrudField<T> field : fields) {
             editors.get(field).write().accept(field.valueOf(seed));
         }
-        formErrorLabel.setText(" ");
+        clearFormErrors();
     }
 
     private void prepareEditForm(T item) {
@@ -708,11 +668,11 @@ public class SwingCrud<T> implements Crud<T> {
         for (CrudField<T> field : fields) {
             editors.get(field).write().accept(field.valueOf(item));
         }
-        formErrorLabel.setText(" ");
+        clearFormErrors();
     }
 
     private void prepareShow(T item) {
-        showRows.removeAll();
+        showRows.peer().removeAll();
         Object id = idOf == null || item == null ? null : idOf.apply(item);
         if (id != null) {
             addShowRow("ID", String.valueOf(id));
@@ -720,37 +680,50 @@ public class SwingCrud<T> implements Crud<T> {
         for (CrudField<T> field : fields) {
             addShowRow(field.label(), field.valueOf(item));
         }
-        showRows.revalidate();
-        showRows.repaint();
     }
 
     private void addShowRow(String label, String value) {
-        JPanel block = new JPanel();
-        block.setOpaque(false);
-        block.setLayout(new javax.swing.BoxLayout(block, javax.swing.BoxLayout.Y_AXIS));
-        block.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        block.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
-        JLabel name = new JLabel(label);
-        name.setFont(Theme.FONT.deriveFont(12f));
-        name.setForeground(Theme.mutedText());
-        JLabel text = new JLabel(value == null ? "" : value);
-        text.setFont(Theme.FONT.deriveFont(14f));
-        text.setForeground(Theme.text());
-        name.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        text.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        block.add(name);
-        block.add(text);
-        showRows.add(block);
+        WrappedText text = new WrappedText(Theme.FONT.deriveFont(14f), Theme::text);
+        text.text(value);
+        showRows.add(ui.stack().add(mutedLabel(label), text).peer());
     }
 
-    private String validateForm() {
+    /**
+     * Checks every field and shows each message at its field where the editor supports that.
+     */
+    private boolean validateForm() {
+        clearFormErrors();
         for (CrudField<T> field : fields) {
-            String error = field.validateValue(editors.get(field).read().get());
-            if (error != null && !error.isBlank()) {
-                return error;
+            CrudField.Editor editor = editors.get(field);
+            String error = field.validateValue(editor.read().get());
+            if (error == null || error.isBlank()) {
+                continue;
+            }
+            if (editor.error() != null) {
+                editor.error().accept(error);
+            } else if (!formProblem.peer().isVisible()) {
+                showFormProblem(error);
+            }
+            if (formError.isEmpty()) {
+                formError = error;
             }
         }
-        return null;
+        return formError.isEmpty();
+    }
+
+    private void showFormProblem(String message) {
+        formError = message;
+        formProblem.message(message).peer().setVisible(true);
+    }
+
+    private void clearFormErrors() {
+        formError = "";
+        formProblem.peer().setVisible(false);
+        for (CrudField.Editor editor : editors.values()) {
+            if (editor.error() != null) {
+                editor.error().accept(null);
+            }
+        }
     }
 
     private CrudField.Editor editorFor(String label) {
@@ -773,14 +746,19 @@ public class SwingCrud<T> implements Crud<T> {
                 return;
             }
         }
+        table.loading(true);
         runAsync("Loading...", dataSource::list, rows -> {
+            table.loading(false);
             List<T> safe = rows == null ? List.of() : List.copyOf(rows);
             applyList(safe);
             if (dataSourceCache != null) {
                 dataSourceCache.put(rootPath, safe);
             }
             setStatus(safe.isEmpty() ? "No items yet" : safe.size() + " items");
-        }, ex -> setStatus("Could not load: " + message(ex)));
+        }, ex -> {
+            table.loading(false);
+            fail("Could not load: " + message(ex), () -> loadList(true));
+        });
     }
 
     private void applyList(List<T> items) {
@@ -805,7 +783,7 @@ public class SwingCrud<T> implements Crud<T> {
                 cards.show(cardPanel, CrudPage.SHOW.name());
             }
             setStatus("");
-        }, ex -> setStatus("Could not load item: " + message(ex)));
+        }, ex -> fail("Could not load item: " + message(ex), () -> loadItemFor(page, id)));
     }
 
     private Object requireId(Object id) {
@@ -813,11 +791,6 @@ public class SwingCrud<T> implements Crud<T> {
             throw new IllegalArgumentException(currentPage + " requires an id");
         }
         return id;
-    }
-
-    private boolean askDeleteConfirmation(String message) {
-        return JOptionPane.showConfirmDialog(root, message, "Confirm delete",
-                JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION;
     }
 
     private void invalidateCache() {
@@ -833,8 +806,23 @@ public class SwingCrud<T> implements Crud<T> {
         breadcrumbTailLabel.setText(subPage ? title : "");
     }
 
+    /**
+     * Shows progress or a count, and removes the last problem.
+     */
     private void setStatus(String message) {
-        statusLabel.setText(message == null ? "" : message);
+        // A blank keeps the height of the line, so the page does not jump.
+        statusLabel.setText(message.isEmpty() ? " " : message);
+        problem.peer().setVisible(false);
+    }
+
+    /**
+     * Shows a problem with a "Retry" button, or with a close button when `retry` is `null`.
+     */
+    private void fail(String message, Runnable retry) {
+        setStatus("");
+        problem.message(message).action(retry == null ? null
+                : ui.button("Retry").size(ButtonSize.SMALL).color(ButtonColor.ERROR).onClick(retry).peer());
+        problem.peer().setVisible(true);
     }
 
     private <R> void runAsync(String busyMessage, Callable<R> task,
@@ -843,6 +831,7 @@ public class SwingCrud<T> implements Crud<T> {
         synchronized (workLock) {
             pendingWork++;
         }
+        busy.peer().setVisible(true);
         SwingWorker<R, Void> worker = new SwingWorker<>() {
             @Override
             protected R doInBackground() throws Exception {
@@ -860,6 +849,7 @@ public class SwingCrud<T> implements Crud<T> {
                         pendingWork--;
                         workLock.notifyAll();
                     }
+                    busy.peer().setVisible(isLoading());
                 }
             }
         };

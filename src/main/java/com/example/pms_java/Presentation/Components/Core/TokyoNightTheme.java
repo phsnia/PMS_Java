@@ -19,6 +19,9 @@ public final class TokyoNightTheme {
             new Color(0x565f89),
             new Color(0x7aa2f7),
             new Color(0xf7768e),
+            new Color(0x9ece6a),
+            new Color(0x7dcfff),
+            new Color(0xe0af68),
             new Color(0x1f2335),
             new Color(0x292e42));
 

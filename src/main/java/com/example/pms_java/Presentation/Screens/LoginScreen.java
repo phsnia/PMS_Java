@@ -2,18 +2,16 @@ package com.example.pms_java.Presentation.Screens;
 
 import com.example.pms_java.Presentation.Components.Core.Theme;
 import com.example.pms_java.Presentation.Components.Core.UI;
+import com.example.pms_java.Presentation.Components.Layout.BoxColor;
 import com.example.pms_java.Presentation.Components.TextField.SwingTextField;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import java.awt.Color;
 import java.awt.Font;
-import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.Insets;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -46,19 +44,14 @@ public final class LoginScreen extends JPanel {
         setLayout(new GridBagLayout());
         setOpaque(false);
 
-        JPanel card = new JPanel(new GridBagLayout());
-        card.setBackground(Theme.surface());
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Theme.border()),
-                BorderFactory.createEmptyBorder(28, 32, 28, 32)));
-
         JLabel title = new JLabel("Welcome back");
         title.setFont(Theme.TITLE_FONT);
         JLabel subtitle = new JLabel("Sign in to manage your hotel");
         subtitle.setForeground(Theme.mutedText());
 
-        email = ui.textfield().label("Email").placeholder("you@example.com");
-        password = ui.textfield().label("Password").placeholder("Password").password(true);
+        email = ui.textfield().label("Email").placeholder("you@example.com").fullWidth(true);
+        password = ui.textfield().label("Password").placeholder("Password").password(true)
+                .fullWidth(true);
         email.onSubmit(value -> password.focus());
         password.onSubmit(value -> submit());
 
@@ -71,41 +64,17 @@ public final class LoginScreen extends JPanel {
         login.setFont(Theme.FONT_BOLD);
         login.addActionListener(e -> submit());
 
-        GridBagConstraints c = new GridBagConstraints();
-        c.gridx = 0;
-        c.gridy = 0;
-        c.gridwidth = 2;
-        c.anchor = GridBagConstraints.LINE_START;
-        c.insets = new Insets(0, 0, 4, 0);
-        card.add(title, c);
-
-        c.gridy = 1;
-        c.insets = new Insets(0, 0, 20, 0);
-        card.add(subtitle, c);
-
-        addField(card, email.peer(), 2);
-        addField(card, password.peer(), 3);
-
-        c.gridx = 0;
-        c.gridy = 4;
-        c.gridwidth = 2;
-        c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(8, 0, 0, 0);
-        card.add(login, c);
-
-        c.gridy = 5;
-        c.insets = new Insets(8, 0, 0, 0);
-        card.add(error, c);
-
         JLabel hint = new JLabel("Demo: any valid email and a 4+ character password",
                 SwingConstants.CENTER);
         hint.setForeground(Theme.mutedText());
         hint.setFont(hint.getFont().deriveFont(Font.PLAIN, 11f));
-        c.gridy = 6;
-        c.insets = new Insets(12, 0, 0, 0);
-        card.add(hint, c);
 
-        add(card);
+        JPanel header = ui.stack().gap(4).add(title, subtitle).peer();
+        JPanel fields = ui.stack().gap(Theme.GAP).add(email.peer(), password.peer()).peer();
+        JPanel actions = ui.grid().gap(Theme.GAP).add(login, 12).add(error, 12).peer();
+        JPanel form = ui.stack().gap(12).add(fields, actions, ui.row().grow(hint).peer()).peer();
+        add(ui.box(ui.stack().gap(24).add(header, form).peer())
+                .padding(28, 32).color(BoxColor.SURFACE).border(true).peer());
     }
 
     /**
@@ -140,16 +109,5 @@ public final class LoginScreen extends JPanel {
         if (submitHandler != null) {
             submitHandler.accept(new Credentials(mail, pass));
         }
-    }
-
-    private static void addField(JPanel card, java.awt.Component input, int row) {
-        GridBagConstraints c = new GridBagConstraints();
-        c.gridx = 0;
-        c.gridy = row;
-        c.gridwidth = 2;
-        c.weightx = 1;
-        c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(4, 0, 4, 0);
-        card.add(input, c);
     }
 }

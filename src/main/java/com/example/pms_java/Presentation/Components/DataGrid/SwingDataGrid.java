@@ -4,8 +4,12 @@ import com.example.pms_java.Presentation.Components.Button.ButtonVariant;
 import com.example.pms_java.Presentation.Components.Button.SwingButton;
 import com.example.pms_java.Presentation.Components.Checkbox.SwingCheckbox;
 import com.example.pms_java.Presentation.Components.Core.Theme;
+import com.example.pms_java.Presentation.Components.Feedback.Dialog.SwingDialog;
 import com.example.pms_java.Presentation.Components.Icon.MaterialIcon;
 import com.example.pms_java.Presentation.Components.Icon.SvgIcon;
+import com.example.pms_java.Presentation.Components.ImportExport.TabularFormat;
+import com.example.pms_java.Presentation.Components.Layout.Justify;
+import com.example.pms_java.Presentation.Components.Layout.SwingStack;
 import com.example.pms_java.Presentation.Components.Pagination.SwingPagination;
 import com.example.pms_java.Presentation.Components.Select.SelectSize;
 import com.example.pms_java.Presentation.Components.Select.SwingSelect;
@@ -46,7 +50,6 @@ import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
@@ -82,7 +85,6 @@ public class SwingDataGrid<T> implements DataGrid<T, JPanel> {
     private final List<T> pageItems = new ArrayList<>();
 
     private final JPanel root = new JPanel(new BorderLayout(0, Theme.GAP));
-    private final JPanel toolbar = new JPanel(new BorderLayout(Theme.GAP, 0));
     private final JPanel footer = new JPanel(new BorderLayout(Theme.GAP, 0));
 
     private final SwingTextField searchField = new SwingTextField()
@@ -92,6 +94,14 @@ public class SwingDataGrid<T> implements DataGrid<T, JPanel> {
     private final JPanel columnControl = row(new JLabel("Columns:"), columnSelect.peer());
     private final SwingButton addButton = new SwingButton("Add")
             .variant(ButtonVariant.CONTAINED).startIcon(icon(MaterialIcon.ADD));
+
+    private final GridExport<T> export = new GridExport<>(this);
+
+    // One child of the toolbar, so that they stay at the right when the column selector is hidden.
+    // BorderLayout makes them as high as the fields, which a stack would not do.
+    private final JPanel buttons = new JPanel(new BorderLayout(Theme.GAP, 0));
+    private final JPanel toolbar = SwingStack.row().gap(Theme.GAP).justify(Justify.SPACE_BETWEEN)
+            .add(searchField.peer()).grow(columnControl).add(buttons).peer();
 
     private final JLabel selectionLabel = new JLabel();
     private final SwingSelect pageSizeSelect = new SwingSelect()
@@ -145,19 +155,21 @@ public class SwingDataGrid<T> implements DataGrid<T, JPanel> {
         table.getTableHeader().setDefaultRenderer(new HeaderRenderer());
 
         addButton.peer().setVisible(false);
-        toolbar.setOpaque(false);
-        toolbar.add(searchField.peer(), BorderLayout.WEST);
-        toolbar.add(columnControl, BorderLayout.CENTER);
-        toolbar.add(addButton.peer(), BorderLayout.EAST);
+        buttons.setOpaque(false);
+        buttons.add(export.button.peer(), BorderLayout.CENTER);
+        buttons.add(addButton.peer(), BorderLayout.EAST);
 
         footer.setOpaque(false);
         footer.add(selectionLabel, BorderLayout.WEST);
         footer.add(row(new JLabel("Rows per page:"), pageSizeSelect.peer(), rangeLabel,
                 pagination.peer()), BorderLayout.CENTER);
 
-        root.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
         root.add(toolbar, BorderLayout.NORTH);
-        root.add(new JScrollPane(table), BorderLayout.CENTER);
+        JPanel content = new JPanel(new BorderLayout(0, Theme.GAP));
+        content.setOpaque(false);
+        content.add(export.result.peer(), BorderLayout.NORTH);
+        content.add(new JScrollPane(table), BorderLayout.CENTER);
+        root.add(content, BorderLayout.CENTER);
         root.add(footer, BorderLayout.SOUTH);
 
         viewItem.setVisible(false);
@@ -504,6 +516,108 @@ public class SwingDataGrid<T> implements DataGrid<T, JPanel> {
     }
 
     @Override
+    public SwingDataGrid<T> csvOptions(ExportOptions<T> options) {
+        export.csv = Objects.requireNonNull(options, "options");
+        export.optionsChanged();
+        return this;
+    }
+
+    @Override
+    public SwingDataGrid<T> excelOptions(ExportOptions<T> options) {
+        export.excel = Objects.requireNonNull(options, "options");
+        export.optionsChanged();
+        return this;
+    }
+
+    @Override
+    public SwingDataGrid<T> printOptions(ExportOptions<T> options) {
+        export.print = Objects.requireNonNull(options, "options");
+        export.optionsChanged();
+        return this;
+    }
+
+    @Override
+    public SwingDataGrid<T> exportFileName(String name) {
+        export.fileName = name;
+        return this;
+    }
+
+    @Override
+    public void exportDataAsCsv() {
+        export.save(TabularFormat.CSV);
+    }
+
+    @Override
+    public void exportDataAsExcel() {
+        export.save(TabularFormat.XLSX);
+    }
+
+    @Override
+    public void exportDataAsPrint() {
+        export.print();
+    }
+
+    GridExport<T> export() {
+        return export;
+    }
+
+    List<Column<T, ?>> exportColumns(ExportOptions<T> options) {
+        List<Column<T, ?>> exported = new ArrayList<>();
+        if (options.fields != null) {
+            for (String title : options.fields) {
+                exported.add(columns.stream().filter(column -> column.title().equals(title)).findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("Unknown column: " + title)));
+            }
+            return exported;
+        }
+        // The user can drag columns, so the order comes from the table.
+        List<Integer> order = new ArrayList<>();
+        for (TableColumn shown : Collections.list(table.getColumnModel().getColumns())) {
+            if (shown.getModelIndex() < columns.size()) {
+                order.add(shown.getModelIndex());
+            }
+        }
+        if (options.allColumns) {
+            for (int i = 0; i < columns.size(); i++) {
+                if (!order.contains(i)) {
+                    order.add(order.indexOf(i - 1) + 1, i);
+                }
+            }
+        }
+        for (int index : order) {
+            if (!columns.get(index).isExportDisabled()) {
+                exported.add(columns.get(index));
+            }
+        }
+        return exported;
+    }
+
+    boolean exportsSelection(ExportOptions<T> options) {
+        return options.rowSupplier == null && options.rows == ExportRows.SELECTED_OR_FILTERED && !selected.isEmpty();
+    }
+
+    List<T> exportRows(ExportOptions<T> options) {
+        if (options.rowSupplier != null) {
+            return List.copyOf(options.rowSupplier.get());
+        }
+        if (options.rows == ExportRows.CURRENT_PAGE) {
+            return List.copyOf(pageItems);
+        }
+        boolean selection = exportsSelection(options);
+        if (!selection && options.rows != ExportRows.ALL) {
+            return filteredSourceIndices.stream().map(data::get).toList();
+        }
+        List<Integer> indices = new ArrayList<>();
+        for (int i = 0; i < data.size(); i++) {
+            if (!selection || selected.contains(data.get(i))) {
+                indices.add(i);
+            }
+        }
+        sort(indices);
+        return indices.stream().map(data::get).toList();
+    }
+
+    @Override
     public SwingDataGrid<T> setCrudEnabled(boolean enabled) {
         crudEnabled = enabled;
         addButton.peer().setVisible(enabled);
@@ -579,20 +693,24 @@ public class SwingDataGrid<T> implements DataGrid<T, JPanel> {
         showHandler.accept(data.get(sourceIndex));
     }
 
-    private void deleteSelectedItem() {
+    void deleteSelectedItem() {
         int sourceIndex = selectedSourceIndex();
         if (!crudEnabled || sourceIndex < 0) {
             return;
         }
-        int answer = JOptionPane.showConfirmDialog(root, "Delete the selected item?",
-                "Confirm delete", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-        if (answer == JOptionPane.YES_OPTION) {
-            T removed = data.get(sourceIndex);
+        T item = data.get(sourceIndex);
+        SwingDialog.confirm(root, "Delete the selected item?", "This cannot be undone.", "Delete", () -> {
             if (deleteHandler != null) {
-                deleteHandler.accept(removed);
+                deleteHandler.accept(item);
             }
-            removeRow(sourceIndex);
-        }
+            // The rows may have changed while the dialog was open.
+            for (int i = 0; i < data.size(); i++) {
+                if (data.get(i) == item) {
+                    removeRow(i);
+                    return;
+                }
+            }
+        });
     }
 
     /**
@@ -771,12 +889,7 @@ public class SwingDataGrid<T> implements DataGrid<T, JPanel> {
                 filteredSourceIndices.add(i);
             }
         }
-        if (sortable && sortColumn >= 0) {
-            Column<T, ?> column = columns.get(sortColumn);
-            Comparator<Integer> comparator = (first, second) ->
-                    column.compare(data.get(first), data.get(second));
-            filteredSourceIndices.sort(ascending ? comparator : comparator.reversed());
-        }
+        sort(filteredSourceIndices);
         pageIndex = Math.max(0, Math.min(pageIndex, pageCount() - 1));
         int from = pageIndex * pageSize;
         int to = Math.min(from + pageSize, filteredSourceIndices.size());
@@ -797,6 +910,15 @@ public class SwingDataGrid<T> implements DataGrid<T, JPanel> {
         rangeLabel.setText((to == 0 ? 0 : from + 1) + "\u2013" + to + " of " + filteredSourceIndices.size());
         pagination.count(pageCount()).page(pageIndex + 1);
         updateOverlay();
+    }
+
+    private void sort(List<Integer> sourceIndices) {
+        if (sortable && sortColumn >= 0) {
+            Column<T, ?> column = columns.get(sortColumn);
+            Comparator<Integer> comparator = (first, second) ->
+                    column.compare(data.get(first), data.get(second));
+            sourceIndices.sort(ascending ? comparator : comparator.reversed());
+        }
     }
 
     private boolean matchesFilter(T item) {
@@ -857,7 +979,7 @@ public class SwingDataGrid<T> implements DataGrid<T, JPanel> {
         return row;
     }
 
-    private static SvgIcon icon(MaterialIcon icon) {
+    static SvgIcon icon(MaterialIcon icon) {
         return new SvgIcon(icon).fontSize(ICON_SIZE);
     }
 
@@ -968,7 +1090,7 @@ public class SwingDataGrid<T> implements DataGrid<T, JPanel> {
         }
     }
 
-    private static int alignmentOf(Column<?, ?> column) {
+    static int alignmentOf(Column<?, ?> column) {
         return Number.class.isAssignableFrom(column.valueType()) ? SwingConstants.RIGHT : SwingConstants.LEFT;
     }
 

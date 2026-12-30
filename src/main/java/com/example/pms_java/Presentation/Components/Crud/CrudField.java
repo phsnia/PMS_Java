@@ -1,7 +1,8 @@
 package com.example.pms_java.Presentation.Components.Crud;
 
 import com.example.pms_java.Presentation.Components.Core.UI;
-import com.example.pms_java.Presentation.Components.DropMenu.SwingDropMenu;
+import com.example.pms_java.Presentation.Components.Select.SwingSelect;
+import com.example.pms_java.Presentation.Components.Switch.SwingSwitch;
 import com.example.pms_java.Presentation.Components.TextField.SwingTextField;
 
 import javax.swing.JComponent;
@@ -23,15 +24,28 @@ public final class CrudField<T> {
      * @param component editor component shown in the form
      * @param read reads the current text from the editor
      * @param write writes text into the editor
-     * @raise NullPointerException when an argument is `null`
+     * @param error shows a message at the editor, or removes it for `null`; when this is `null` itself, the form
+     * shows the message above its buttons
+     * @raise NullPointerException when another argument is `null`
      */
-    public record Editor(JComponent component, Supplier<String> read, Consumer<String> write) {
+    public record Editor(JComponent component, Supplier<String> read, Consumer<String> write,
+                         Consumer<String> error) {
         public Editor {
             Objects.requireNonNull(component, "component");
             Objects.requireNonNull(read, "read");
             Objects.requireNonNull(write, "write");
         }
+
+        /**
+         * @brief Creates an editor that cannot show an error itself.
+         */
+        public Editor(JComponent component, Supplier<String> read, Consumer<String> write) {
+            this(component, read, write, null);
+        }
     }
+
+    private static final String YES = "Yes";
+    private static final String NO = "No";
 
     private final String label;
     private final Function<UI, Editor> editorFactory;
@@ -61,8 +75,8 @@ public final class CrudField<T> {
      */
     public static <T> CrudField<T> text(String label, Function<T, String> getter, BiConsumer<T, String> setter) {
         return new CrudField<>(label, ui -> {
-            SwingTextField field = ui.textfield().placeholder(label);
-            return new Editor(field.peer(), field::text, field::text);
+            SwingTextField field = ui.textfield().label(label).fullWidth(true);
+            return new Editor(field.peer(), field::text, field::text, field::setError);
         }, getter, setter);
     }
 
@@ -80,19 +94,44 @@ public final class CrudField<T> {
                                         BiConsumer<T, String> setter) {
         List<String> safeOptions = options == null ? List.of() : List.copyOf(options);
         return new CrudField<>(label, ui -> {
-            SwingDropMenu menu = ui.dropMenu(safeOptions.toArray(String[]::new));
-            menu.setPlaceholder(label);
+            SwingSelect menu = ui.select(safeOptions.toArray(String[]::new));
+            menu.label(label);
             return new Editor(menu.peer(),
                     () -> menu.selected() == null ? "" : menu.selected(),
-                    value -> {
-                        int index = value == null ? -1 : safeOptions.indexOf(value);
-                        if (index >= 0) {
-                            menu.select(index);
-                        } else {
-                            menu.clearSelection();
-                        }
-                    });
+                    value -> menu.value(value != null && safeOptions.contains(value) ? value : null),
+                    menu::setError);
         }, getter, setter);
+    }
+
+    /**
+     * @brief Creates a switch, shown as "Yes" or "No" on the show page.
+     * @param label field label
+     * @param getter reads the value from an item; `null` means off
+     * @param setter writes the new value back to an item
+     * @raise IllegalArgumentException when the label is blank
+     */
+    public static <T> CrudField<T> toggle(String label, Function<T, Boolean> getter, BiConsumer<T, Boolean> setter) {
+        Objects.requireNonNull(getter, "getter");
+        Objects.requireNonNull(setter, "setter");
+        return new CrudField<>(label, ui -> {
+            SwingSwitch toggle = ui.switchInput(label);
+            return new Editor(toggle.peer(), () -> toggle.checked() ? YES : NO,
+                    value -> toggle.checked(YES.equals(value)));
+        }, item -> Boolean.TRUE.equals(getter.apply(item)) ? YES : NO,
+                (item, value) -> setter.accept(item, YES.equals(value)));
+    }
+
+    /**
+     * @brief Creates a field with any other component, such as a slider or a multi-line text field.
+     * @param label field label, used for the show page and for messages; the editor shows its own
+     * @param editorFactory creates the editor of the form
+     * @param getter reads the value from an item as text
+     * @param setter writes the edited text back to an item
+     * @raise IllegalArgumentException when the label is blank
+     */
+    public static <T> CrudField<T> of(String label, Function<UI, Editor> editorFactory,
+                                      Function<T, String> getter, BiConsumer<T, String> setter) {
+        return new CrudField<>(label, editorFactory, getter, setter);
     }
 
     /**

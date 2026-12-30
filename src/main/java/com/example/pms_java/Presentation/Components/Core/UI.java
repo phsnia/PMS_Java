@@ -8,15 +8,24 @@ import com.example.pms_java.Presentation.Components.Dashboard.SwingDashboard;
 import com.example.pms_java.Presentation.Components.DataGrid.SwingDataGrid;
 import com.example.pms_java.Presentation.Components.DragDrop.FileDropZone;
 import com.example.pms_java.Presentation.Components.DragDrop.SwingFileDropZone;
-import com.example.pms_java.Presentation.Components.DropMenu.SwingDropMenu;
-import com.example.pms_java.Presentation.Components.FileImportExport.FileImportExport;
-import com.example.pms_java.Presentation.Components.FileImportExport.SwingFileImportExport;
+import com.example.pms_java.Presentation.Components.Feedback.Alert.AlertSeverity;
+import com.example.pms_java.Presentation.Components.Feedback.Alert.SwingAlert;
+import com.example.pms_java.Presentation.Components.Feedback.Dialog.SwingDialog;
+import com.example.pms_java.Presentation.Components.Feedback.Progress.SwingCircularProgress;
+import com.example.pms_java.Presentation.Components.Feedback.Progress.SwingLinearProgress;
+import com.example.pms_java.Presentation.Components.Feedback.Skeleton.SkeletonVariant;
+import com.example.pms_java.Presentation.Components.Feedback.Skeleton.SwingSkeleton;
 import com.example.pms_java.Presentation.Components.Form.FormDialog;
 import com.example.pms_java.Presentation.Components.Button.SwingButton;
 import com.example.pms_java.Presentation.Components.Icon.MaterialIcon;
 import com.example.pms_java.Presentation.Components.Icon.SvgIcon;
+import com.example.pms_java.Presentation.Components.ImportExport.FileImportExport;
+import com.example.pms_java.Presentation.Components.ImportExport.SwingFileImportExport;
 import com.example.pms_java.Presentation.Components.Checkbox.SwingCheckbox;
-import com.example.pms_java.Presentation.Components.MenuList.SwingMenuList;
+import com.example.pms_java.Presentation.Components.Layout.SwingBox;
+import com.example.pms_java.Presentation.Components.Layout.SwingContainer;
+import com.example.pms_java.Presentation.Components.Layout.SwingGrid;
+import com.example.pms_java.Presentation.Components.Layout.SwingStack;
 import com.example.pms_java.Presentation.Components.Pagination.SwingPagination;
 import com.example.pms_java.Presentation.Components.Select.SwingSelect;
 import com.example.pms_java.Presentation.Components.Slider.SwingSlider;
@@ -27,6 +36,7 @@ import com.example.pms_java.Presentation.Components.TextField.SwingTextField;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import java.awt.Component;
 import java.awt.Window;
 
 /**
@@ -53,13 +63,6 @@ public class UI {
      */
     public SwingTextField textfield(String text) {
         return new SwingTextField(text);
-    }
-
-    /**
-     * @brief Creates a native drop-down with the given items.
-     */
-    public SwingDropMenu dropMenu(String... items) {
-        return new SwingDropMenu(items);
     }
 
     /**
@@ -161,13 +164,6 @@ public class UI {
     }
 
     /**
-     * @brief Creates a button that opens a hierarchical popup menu.
-     */
-    public SwingMenuList menuList(String label) {
-        return new SwingMenuList(label);
-    }
-
-    /**
      * @brief Creates an empty navigation sidebar.
      */
     public SwingSideBar sidebar() {
@@ -194,6 +190,93 @@ public class UI {
      */
     public <T> SwingDataGrid<T> dataGrid() {
         return new SwingDataGrid<>();
+    }
+
+    /**
+     * @brief Creates a success alert.
+     */
+    public SwingAlert alert(String message) {
+        return new SwingAlert(message);
+    }
+
+    /**
+     * @brief Creates an alert.
+     * @raise NullPointerException when `severity` is `null`
+     */
+    public SwingAlert alert(AlertSeverity severity, String message) {
+        return new SwingAlert(message).severity(severity);
+    }
+
+    /**
+     * @brief Creates a placeholder for a line of text.
+     */
+    public SwingSkeleton skeleton() {
+        return new SwingSkeleton();
+    }
+
+    /**
+     * @brief Creates a placeholder with a shape.
+     * @raise NullPointerException when `variant` is `null`
+     */
+    public SwingSkeleton skeleton(SkeletonVariant variant) {
+        return new SwingSkeleton(variant);
+    }
+
+    /**
+     * @brief Creates a turning circle for work of unknown length.
+     */
+    public SwingCircularProgress circularProgress() {
+        return new SwingCircularProgress();
+    }
+
+    /**
+     * @brief Creates a moving bar for work of unknown length.
+     */
+    public SwingLinearProgress linearProgress() {
+        return new SwingLinearProgress();
+    }
+
+    /**
+     * @brief Creates a closed dialog.
+     * @param owner window, or any component in it, that the dialog covers
+     */
+    public SwingDialog dialog(Component owner) {
+        return new SwingDialog(owner);
+    }
+
+    /**
+     * @brief Creates an empty stack that places components below each other.
+     */
+    public SwingStack stack() {
+        return SwingStack.column();
+    }
+
+    /**
+     * @brief Creates an empty stack that places components beside each other.
+     */
+    public SwingStack row() {
+        return SwingStack.row();
+    }
+
+    /**
+     * @brief Creates an empty grid of 12 columns.
+     */
+    public SwingGrid grid() {
+        return new SwingGrid();
+    }
+
+    /**
+     * @brief Creates a box around a component.
+     */
+    public SwingBox box(JComponent content) {
+        return new SwingBox(content);
+    }
+
+    /**
+     * @brief Creates a container that centers page content and limits its width.
+     */
+    public SwingContainer container(JComponent content) {
+        return new SwingContainer(content);
     }
 
     /**

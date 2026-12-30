@@ -28,3 +28,17 @@
 
 - [x] 5.1 Add an in-memory `Note` example test data source/cache and an end-to-end headless CRUD test covering list → create → edit → show → delete with `rootPath="/notes"`, `initialPageSize=10`, `defaultValues`, and `pageTitles` from the request; verify `./gradlew test` passes.
 - [x] 5.2 Verify CRUD views use `Theme` accessors and repaint after theme switch; run full `./gradlew test` and `openspec validate add-crud-component --strict`.
+
+## 6. DataGrid export
+
+- [x] 6.1 Move atomic writing and the choice of the codec from `SwingFileImportExport` to `TabularWriter`, with parameters for delimiter, byte order mark, headers and numeric Excel cells. Verify that the existing import/export tests pass unchanged, and with new tests for each parameter, a failure that keeps the old file, and numbers with more than 15 digits.
+- [x] 6.2 Add `Column.disableExport`, `ExportOptions` and `ExportRows`, and collect the exported cells in `SwingDataGrid`. Verify with tests every scenario of the column, row and formula requirements, including moved columns, a selection on two pages, a negative number, and an unknown column title.
+- [x] 6.3 Add `exportDataAsCsv` and `exportDataAsExcel` with file chooser, question before replacing, background writing and result message. Verify with tests that read the files back, for a cancelled replacement, a locked file, and rows that change while writing.
+- [x] 6.4 Add `exportDataAsPrint`. Verify with a test that renders 200 rows into page images: every row appears once, each page has the titles, and the colors are dark on white while a dark theme is active. Check the print dialog and "Microsoft Print to PDF" by hand.
+- [x] 6.5 Add the download icon and the export menu to the grid toolbar. Verify with tests that entries and the button disappear when disabled and that the menu shows the right number of rows.
+
+## 7. Export in CRUD and documentation
+
+- [x] 7.1 Leave the action column out, name the file after the resource, and add `SwingCrud.dataGrid(...)`. Verify with tests that a CSV export of the notes list has exactly the configured columns, the default file name `notes`, and that changed export options are used.
+- [x] 7.2 Add export options to the data grid and CRUD demo pages, add an "Export" part to the guide, and regenerate `Swing-API.md`. Verify by compiling the guide snippets and by exporting from the running demo in a light and a dark theme, and open the CSV and Excel files.
+- [x] 7.3 Run `./gradlew.bat test --console=plain` and `openspec validate add-crud-component --strict`. Verify that both pass and that the Orders screen shows the export button in the right place.

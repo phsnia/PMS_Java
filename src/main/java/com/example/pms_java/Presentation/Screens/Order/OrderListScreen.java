@@ -6,7 +6,7 @@ import com.example.pms_java.Presentation.Components.Core.Theme;
 import com.example.pms_java.Presentation.Components.Core.UI;
 import com.example.pms_java.Presentation.Components.DataGrid.Column;
 import com.example.pms_java.Presentation.Components.DataGrid.SwingDataGrid;
-import com.example.pms_java.Presentation.Components.DropMenu.SwingDropMenu;
+import com.example.pms_java.Presentation.Components.Select.SwingSelect;
 import com.example.pms_java.Presentation.Components.TextField.SwingTextField;
 
 import javax.swing.JButton;
@@ -55,6 +55,7 @@ public final class OrderListScreen extends JPanel {
                 .addColumn(Column.<Order, String>of("Created", String.class, order -> order.getCreatedAt().toString()).width(180));
         table.pageSize(10);
         table.setCrudEnabled(true);
+        table.exportFileName("orders");
         table.onRowDoubleClick(this::editRow);
         table.setCreateHandler(this::createRow);
         table.setEditHandler(this::editRow);
@@ -111,7 +112,7 @@ public final class OrderListScreen extends JPanel {
         SwingTextField customerBox = ui.textfield().label("Customer ID")
                 .placeholder("Customer UUID");
         SwingTextField totalBox = ui.textfield().label("Total").placeholder("Total");
-        SwingDropMenu statusBox = ui.dropMenu("pending", "paid", "cancelled").setPlaceholder("Status");
+        SwingSelect statusBox = ui.select("pending", "paid", "cancelled").placeholder("Status");
 
         ui.<Order>form(owner, "New order")
                 .addText(customerBox)
@@ -144,9 +145,9 @@ public final class OrderListScreen extends JPanel {
     }
 
     private Optional<Order> editRow(Order existing) {
-        SwingDropMenu statusBox = ui.dropMenu("pending", "paid", "cancelled")
-                .setPlaceholder("Status")
-                .select(statusIndex(existing.getStatus()));
+        SwingSelect statusBox = ui.select("pending", "paid", "cancelled")
+                .placeholder("Status")
+                .value(existing.getStatus());
 
         ui.<String>form(owner, "Update order status")
                 .addText(ui.textfield(existing.getCustomerId().toString()).label("Customer ID")
@@ -244,17 +245,5 @@ public final class OrderListScreen extends JPanel {
             return ex.getCause() == null ? ex : unwrap(ex.getCause());
         }
         return ex;
-    }
-
-    private static int statusIndex(String value) {
-        if (value == null) {
-            return -1;
-        }
-        return switch (value) {
-            case "pending" -> 0;
-            case "paid" -> 1;
-            case "cancelled" -> 2;
-            default -> -1;
-        };
     }
 }

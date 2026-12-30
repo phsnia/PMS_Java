@@ -1,8 +1,6 @@
 package com.example.pms_java.Presentation.Components.Core;
 
 import com.example.pms_java.Presentation.Components.DataGrid.DataGrid;
-import com.example.pms_java.Presentation.Components.DropMenu.DropMenu;
-import com.example.pms_java.Presentation.Components.MenuList.MenuList;
 import com.example.pms_java.Presentation.Components.SideBar.Dock;
 import com.example.pms_java.Presentation.Components.SideBar.SideBar;
 import com.example.pms_java.Presentation.Components.TextField.TextField;
@@ -148,7 +146,7 @@ public class SwingApp {
     }
 
     /**
-     * @brief Adds an action component (for example a MenuList button) to the header.
+     * @brief Adds an action component (for example a theme selector or button) to the header.
      */
     public SwingApp addHeaderAction(JComponent component) {
         headerActions.add(component);
@@ -214,13 +212,6 @@ public class SwingApp {
     }
 
     /**
-     * @brief Appends a drop-down to the vertical content stack.
-     */
-    public <T extends JComponent> void add(DropMenu<T> component) {
-        add(component.peer());
-    }
-
-    /**
      * @brief Appends a component to the vertical content stack.
      * @note `setContent` removes the stack, so components added afterwards are not visible.
      */
@@ -241,27 +232,6 @@ public class SwingApp {
      * @brief Adds a sidebar to a zone; see `add(JComponent, String)`.
      */
     public <T extends JComponent> void add(SideBar<T> component, String zone) {
-        add(component.peer(), zone);
-    }
-
-    /**
-     * @brief Adds a drop-down to a zone; see `add(JComponent, String)`.
-     */
-    public <T extends JComponent> void add(DropMenu<T> component, String zone) {
-        add(component.peer(), zone);
-    }
-
-    /**
-     * @brief Appends a menu button to the vertical content stack.
-     */
-    public <T extends JComponent> void add(MenuList<T> component) {
-        add(component.peer());
-    }
-
-    /**
-     * @brief Adds a menu button to a zone; see `add(JComponent, String)`.
-     */
-    public <T extends JComponent> void add(MenuList<T> component, String zone) {
         add(component.peer(), zone);
     }
 

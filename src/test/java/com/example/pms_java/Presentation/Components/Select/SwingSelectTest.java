@@ -255,6 +255,122 @@ class SwingSelectTest {
         });
     }
 
+    @Test
+    void popupMatchesAnchorWidthAndExpandsForWideOptions() throws Exception {
+        onEdt(() -> {
+            SwingSelect select = new SwingSelect("A", "B");
+            select.peer().setSize(280, 56);
+            select.open(true);
+            assertThat(select.popupMenu().getPreferredSize().width).isGreaterThanOrEqualTo(280);
+            select.open(false);
+
+            select.options("Very very very very very very very long option label");
+            select.peer().setSize(160, 56);
+            select.open(true);
+            assertThat(select.popupMenu().getPreferredSize().width).isGreaterThan(160);
+            select.open(false);
+
+            select.options("X");
+            select.peer().setSize(120, 56);
+            select.open(true);
+            assertThat(select.popupMenu().getPreferredSize().width).isLessThan(200);
+            select.open(false);
+        });
+    }
+
+    @Test
+    void popupClosesOnControlResizeMoveAndHideAndDetachesListeners() throws Exception {
+        onEdt(() -> {
+            SwingSelect select = new SwingSelect("A", "B");
+            select.peer().setBounds(10, 10, 200, 56);
+
+            int baseListeners = select.peer().getComponentListeners().length;
+            select.open(true);
+            assertThat(select.isOpen()).isTrue();
+            assertThat(select.peer().getComponentListeners().length).isGreaterThan(baseListeners);
+
+            select.peer().setSize(240, 56);
+            for (var listener : select.peer().getComponentListeners()) {
+                listener.componentResized(new java.awt.event.ComponentEvent(
+                        select.peer(), java.awt.event.ComponentEvent.COMPONENT_RESIZED));
+            }
+            assertThat(select.isOpen()).isFalse();
+            assertThat(select.peer().getComponentListeners().length).isEqualTo(baseListeners);
+
+            select.open(true);
+            select.peer().setLocation(30, 30);
+            for (var listener : select.peer().getComponentListeners()) {
+                listener.componentMoved(new java.awt.event.ComponentEvent(
+                        select.peer(), java.awt.event.ComponentEvent.COMPONENT_MOVED));
+            }
+            assertThat(select.isOpen()).isFalse();
+
+            select.open(true);
+            select.peer().setVisible(false);
+            for (var listener : select.peer().getComponentListeners()) {
+                listener.componentHidden(new java.awt.event.ComponentEvent(
+                        select.peer(), java.awt.event.ComponentEvent.COMPONENT_HIDDEN));
+            }
+            assertThat(select.isOpen()).isFalse();
+        });
+    }
+
+    @Test
+    void outlinedTextIsCenteredAndLongTextDoesNotOverlapArrow() throws Exception {
+        onEdt(() -> {
+            SwingSelect outlined = new SwingSelect("Option 1").label("Outlined").value("Option 1");
+            int width = outlined.peer().getPreferredSize().width;
+            int height = outlined.peer().getPreferredSize().height;
+            outlined.peer().setSize(width, height);
+
+            BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+            Graphics g = image.getGraphics();
+            try {
+                g.setColor(Color.WHITE);
+                g.fillRect(0, 0, width, height);
+                outlined.peer().paint(g);
+            } finally {
+                g.dispose();
+            }
+
+            // Compute weighted vertical center of text ink in the value area (x: 16..80, y: 16..height-4)
+            int surfaceRgb = Theme.surface().getRGB();
+            long sumY = 0;
+            long count = 0;
+            for (int y = 16; y < height - 4; y++) {
+                for (int x = 16; x < Math.min(80, width - 40); x++) {
+                    if (image.getRGB(x, y) != surfaceRgb) {
+                        sumY += y;
+                        count++;
+                    }
+                }
+            }
+            assertThat(count).isGreaterThan(0);
+            double textCenterY = (double) sumY / count;
+            // Content box for OUTLINED with label starts at top=8; visual center is (8 + height) / 2 = 32
+            double expectedCenterY = (8.0 + height) / 2.0;
+            assertThat(textCenterY).isBetween(expectedCenterY - 2.5, expectedCenterY + 2.5);
+
+            // Long label must be clipped before the chevron area (right gap between text and arrow)
+            SwingSelect longVal = new SwingSelect("WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW")
+                    .label("Long").value("WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW");
+            longVal.peer().setSize(180, height);
+            BufferedImage clipped = new BufferedImage(180, height, BufferedImage.TYPE_INT_RGB);
+            Graphics g2 = clipped.getGraphics();
+            try {
+                g2.setColor(Color.WHITE);
+                g2.fillRect(0, 0, 180, height);
+                longVal.peer().paint(g2);
+            } finally {
+                g2.dispose();
+            }
+            // Gap strip just left of the chevron (pad=14, arrow center=180-14-7=159, left edge~155)
+            for (int y = 16; y < height - 4; y++) {
+                assertThat(new Color(clipped.getRGB(150, y))).isEqualTo(Theme.surface());
+            }
+        });
+    }
+
     private static Color paintPixel(Component component, int x, int y) {
         component.setSize(component.getPreferredSize());
         BufferedImage image = new BufferedImage(component.getWidth(), component.getHeight(),

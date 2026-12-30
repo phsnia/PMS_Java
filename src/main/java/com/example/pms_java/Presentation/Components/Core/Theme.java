@@ -93,6 +93,27 @@ public final class Theme {
     }
 
     /**
+     * @brief Returns the active success color.
+     */
+    public static Color success() {
+        return ThemeManager.current().success();
+    }
+
+    /**
+     * @brief Returns the active info color.
+     */
+    public static Color info() {
+        return ThemeManager.current().info();
+    }
+
+    /**
+     * @brief Returns the active warning color.
+     */
+    public static Color warning() {
+        return ThemeManager.current().warning();
+    }
+
+    /**
      * @brief Returns the active table header background color.
      */
     public static Color tableHeader() {
@@ -104,6 +125,17 @@ public final class Theme {
      */
     public static Color tableAlternate() {
         return ThemeManager.current().tableAlternate();
+    }
+
+    /**
+     * @brief Mixes two colors.
+     * @param weight share of `to`, from 0 to 1
+     */
+    public static Color mix(Color from, Color to, double weight) {
+        return new Color(
+                (int) Math.round(from.getRed() + (to.getRed() - from.getRed()) * weight),
+                (int) Math.round(from.getGreen() + (to.getGreen() - from.getGreen()) * weight),
+                (int) Math.round(from.getBlue() + (to.getBlue() - from.getBlue()) * weight));
     }
 
     /**
